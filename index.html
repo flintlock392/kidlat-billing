@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kidlat Electricity Billing</title>
+<meta name="description" content="View your electricity bill, track your kWh usage and pay online with Kidlat Electricity Billing.">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+    .landing { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(circle at 15% 0%, #dfe8ff, var(--bg) 55%); }
+    .landing-nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; max-width: 1140px; width: 100%; margin: 0 auto; }
+    .landing-nav .brand { color: var(--ink); margin: 0; padding: 0; }
+    .landing-nav .links { display: flex; gap: 10px; }
+    .hero-section { max-width: 1140px; width: 100%; margin: 0 auto; padding: 48px 32px 32px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+    .hero-section h1 { font-size: 2.6rem; line-height: 1.15; margin-bottom: 16px; }
+    .hero-section h1 span { color: var(--brand); }
+    .hero-section p.lead { font-size: 1.1rem; color: var(--muted); max-width: 520px; margin: 0 0 26px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .cta .btn { padding: 12px 22px; font-size: 1rem; }
+    .preview { background: var(--surface); border-radius: 16px; box-shadow: 0 20px 50px rgba(16, 24, 40, .12); padding: 22px; }
+    .preview .amount { background: linear-gradient(135deg, #1f5eff, #3b7bff); color: #fff; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .preview .amount small { display: block; opacity: .85; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; font-size: .75rem; }
+    .preview .amount strong { display: block; font-size: 2rem; margin: 4px 0; }
+    .mini-bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; padding: 6px 0 0; border-bottom: 1px solid var(--line); }
+    .mini-bars i { flex: 1; background: #9db7ff; border-radius: 3px 3px 0 0; }
+    .mini-bars i:last-child { background: var(--brand); }
+    .preview-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+    .preview-row:last-child { border-bottom: 0; font-weight: 700; }
+    .features { max-width: 1140px; width: 100%; margin: 0 auto; padding: 24px 32px 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+    .feature .icon { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-weight: 700; margin-bottom: 10px; }
+    .feature h3 { margin-bottom: 4px; }
+    .feature p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .landing-footer { margin-top: auto; text-align: center; color: var(--muted); font-size: .85rem; padding: 20px; border-top: 1px solid var(--line); }
+    @media (max-width: 860px) {
+        .hero-section { grid-template-columns: 1fr; padding-top: 24px; }
+        .hero-section h1 { font-size: 2rem; }
+        .features { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+        .features { grid-template-columns: 1fr; }
+        .landing-nav, .hero-section, .features { padding-left: 18px; padding-right: 18px; }
+        .landing-nav .links .btn-ghost { display: none; }
+    }
+</style>
+</head>
+<body>
+<div class="landing">
+    <header class="landing-nav">
+        <a class="brand" href="index.html"><span class="logo">⚡</span> Kidlat Billing</a>
+        <nav class="links">
+            <a class="btn btn-ghost" href="register.php">Register</a>
+            <a class="btn btn-primary" href="login.php">Log in</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero-section">
+            <div>
+                <h1>Your electricity bill, <span>clear and simple.</span></h1>
+                <p class="lead">Check what you owe, see exactly where every peso goes, track your kWh usage month by month, and pay securely with your credit or debit card.</p>
+                <div class="cta">
+                    <a class="btn btn-primary" href="login.php">Log in to my account</a>
+                    <a class="btn" href="register.php">Create an account</a>
+                </div>
+                <p class="hint" style="margin-top:14px">New here? Have your account number and meter number from a printed bill ready.</p>
+            </div>
+
+            <div class="preview" aria-hidden="true">
+                <div class="amount">
+                    <small>Amount due</small>
+                    <strong>₱2,788.55</strong>
+                    <span>Due December 15 · <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">Open</span></span>
+                </div>
+                <div class="mini-bars">
+                    <i style="height:62%"></i><i style="height:55%"></i><i style="height:54%"></i><i style="height:70%"></i>
+                    <i style="height:85%"></i><i style="height:95%"></i><i style="height:72%"></i><i style="height:66%"></i>
+                    <i style="height:65%"></i><i style="height:60%"></i><i style="height:65%"></i><i style="height:58%"></i>
+                </div>
+                <div class="preview-row"><span>Generation charge</span><span>₱1,617.28</span></div>
+                <div class="preview-row"><span>Distribution charge</span><span>₱457.57</span></div>
+                <div class="preview-row"><span>Government taxes (VAT)</span><span>₱293.22</span></div>
+                <div class="preview-row"><span>Total amount due</span><span>₱2,788.55</span></div>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="feature"><div class="icon">▦</div><h3>Dashboard</h3><p>Amount due, due date, bill status and this month's usage at a glance.</p></div>
+            <div class="feature"><div class="icon">▮</div><h3>Usage history</h3><p>kWh per billing period with month-over-month comparison.</p></div>
+            <div class="feature"><div class="icon">≡</div><h3>Bill breakdown</h3><p>Generation, transmission, distribution, taxes and promotions explained.</p></div>
+            <div class="feature"><div class="icon">₱</div><h3>Pay online</h3><p>Pay by credit or debit card and keep a full payment history.</p></div>
+        </section>
+    </main>
+
+    <footer class="landing-footer">Kidlat Electricity Billing · Group project (Miralku)</footer>
+</div>
+</body>
+</html>

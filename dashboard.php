@@ -44,6 +44,7 @@ $progress = $period['days_in_period'] ? min(100, $period['days_with_data'] / $pe
         <?php else: ?>
             <span class="stat-sub">No bills yet.</span>
         <?php endif; ?>
+        <?= status_guide() ?>
     </section>
 
     <section class="card stat">

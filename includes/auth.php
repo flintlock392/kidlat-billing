@@ -54,10 +54,10 @@ function current_account(array $user): ?array
 function password_problem(string $password, string $confirm): ?string
 {
     if (strlen($password) < 8) {
-        return 'Password must be at least 8 characters.';
+        return 'Password must have at least 8 characters.';
     }
-    if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
-        return 'Password must contain at least one letter and one number.';
+    if (!preg_match('/[A-Z]/', $password) || !preg_match('/\d/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
+        return 'Password must have a capital letter, a number and a special character (for example ! @ # $ %).';
     }
     if ($password !== $confirm) {
         return 'The two passwords do not match.';

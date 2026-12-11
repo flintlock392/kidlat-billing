@@ -58,8 +58,9 @@ page_header('Settings', $user, $account);
             <?= csrf_field() ?><input type="hidden" name="action" value="password">
             <label>Current password <input type="password" name="current_password" required autocomplete="current-password"></label>
             <label>New password <input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
+            <?= password_meter('new_password') ?>
             <label>Confirm new password <input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
-            <p class="hint">At least 8 characters with a letter and a number.</p>
+            <p class="hint">A password must have at least 8 characters, a capital letter, a number and a special character.</p>
             <button class="btn btn-primary" type="submit">Change password</button>
         </form>
     </section>

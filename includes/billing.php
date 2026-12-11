@@ -220,6 +220,23 @@ function is_overdue(array $bill): bool
     return $bill['status'] === 'Open' && strtotime($bill['due_date']) < strtotime(date('Y-m-d'));
 }
 
+/** "What do the statuses mean?" link that opens a pop-up explaining every bill status. */
+function status_guide(): string
+{
+    $rows = [
+        ['<span class="badge badge-open">Open</span>', 'Your bill has been issued and is waiting for payment. Pay on or before the due date.'],
+        ['<span class="badge badge-overdue">Open · Overdue</span>', 'The due date has passed and the bill is still unpaid. Please pay as soon as you can.'],
+        ['<span class="badge badge-paid">Paid</span>', 'Your payment was approved and the bill is settled. Nothing more to pay for that period.'],
+    ];
+    $html = '<button type="button" class="status-guide-btn" onclick="this.nextElementSibling.showModal()">What do the statuses mean?</button>'
+          . '<dialog class="modal" aria-labelledby="status-guide-title" onclick="if (event.target === this) this.close()">'
+          . '<h2 id="status-guide-title">Bill status guide</h2><dl>';
+    foreach ($rows as [$badge, $text]) {
+        $html .= '<dt>' . $badge . '</dt><dd>' . e($text) . '</dd>';
+    }
+    return $html . '</dl><p class="hint">A declined card payment does not change the status: the bill stays Open until a payment is approved.</p>'
+         . '<form method="dialog"><button class="btn btn-primary btn-block" autofocus>Got it</button></form></dialog>';
+}
 function status_badge(array $bill): string
 {
     if ($bill['status'] === 'Paid') {

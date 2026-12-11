@@ -45,7 +45,7 @@ auth_header('Log in');
         <input type="email" name="email" value="<?= e($email) ?>" required autocomplete="email" autofocus>
     </label>
     <label>Password
-        <input type="password" name="password" required autocomplete="current-password">
+        <span class="pw-field"><input type="password" name="password" required autocomplete="current-password"><?= password_eye() ?></span>
     </label>
     <button class="btn btn-primary btn-block" type="submit">Log in</button>
 </form>

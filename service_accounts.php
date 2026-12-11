@@ -20,10 +20,14 @@ if (is_post()) {
     }
 
     if ($action === 'link') {
-        $v['account_number'] = strtoupper(post('account_number'));
-        $v['meter_number'] = strtoupper(post('meter_number'));
-        $acc = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$v['account_number'], $v['meter_number']]);
-        if (!$acc) {
+        $v['account_number'] = post('account_number');
+        $v['meter_number'] = post('meter_number');
+        $accountNumber = with_prefix($v['account_number'], 'ACC-');
+        $meterNumber = with_prefix($v['meter_number'], 'MTR-');
+        $acc = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$accountNumber, $meterNumber]);
+        if ($accountNumber === '' || $meterNumber === '') {
+            $linkError = 'Enter the account number and meter number using numbers and dashes only.';
+        } elseif (!$acc) {
             $linkError = 'No service account matches that account number and meter number.';
         } elseif ((int)$acc['user_id'] === (int)$user['id']) {
             $linkError = 'This account is already linked to your profile.';
@@ -76,8 +80,8 @@ page_header('Service Accounts', $user, $account);
         <form method="post" class="form">
             <?= csrf_field() ?><input type="hidden" name="action" value="link">
             <div class="row-2">
-                <label>Account number <input name="account_number" value="<?= e($v['account_number']) ?>" placeholder="ACC-1000-0004" required></label>
-                <label>Meter number <input name="meter_number" value="<?= e($v['meter_number']) ?>" placeholder="MTR-50004" required></label>
+                <label>Account number <?= prefixed_input('account_number', 'ACC-', $v['account_number'], '1000-0004') ?></label>
+                <label>Meter number <?= prefixed_input('meter_number', 'MTR-', $v['meter_number'], '50004') ?></label>
             </div>
             <button class="btn btn-primary" type="submit">Link account</button>
         </form>

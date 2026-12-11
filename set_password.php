@@ -34,16 +34,17 @@ if (!$token): ?>
     <div class="alert alert-error">This link is invalid, already used, or expired.</div>
     <p><a class="btn btn-block" href="forgot_password.php">Request a new link</a></p>
 <?php else: ?>
-    <p class="muted">For <strong><?= e($token['email']) ?></strong>. Use at least 8 characters with a letter and a number.</p>
+    <p class="muted">For <strong><?= e($token['email']) ?></strong>. A password must have at least 8 characters, a capital letter, a number and a special character.</p>
     <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
     <form method="post" class="form" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="token" value="<?= e($raw) ?>">
         <label>New password
-            <input type="password" name="password" required minlength="8" autocomplete="new-password" autofocus>
+            <span class="pw-field"><input type="password" name="password" required minlength="8" autocomplete="new-password" autofocus><?= password_eye() ?></span>
+            <?= password_meter('password') ?>
         </label>
         <label>Confirm password
-            <input type="password" name="confirm" required minlength="8" autocomplete="new-password">
+            <span class="pw-field"><input type="password" name="confirm" required minlength="8" autocomplete="new-password"><?= password_eye() ?></span>
         </label>
         <button class="btn btn-primary btn-block" type="submit">Save password</button>
     </form>

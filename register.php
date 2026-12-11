@@ -17,8 +17,8 @@ if (is_post()) {
         $v[$k] = post($k);
     }
     $v['email'] = strtolower($v['email']);
-    $v['account_number'] = strtoupper($v['account_number']);
-    $v['meter_number'] = strtoupper($v['meter_number']);
+    $accountNumber = with_prefix($v['account_number'], 'ACC-');
+    $meterNumber = with_prefix($v['meter_number'], 'MTR-');
 
     if (mb_strlen($v['full_name']) < 2 || mb_strlen($v['full_name']) > 120) {
         $errors['full_name'] = 'Enter your full name.';
@@ -28,16 +28,16 @@ if (is_post()) {
     } elseif (db_one('SELECT id FROM users WHERE email = ?', [$v['email']])) {
         $errors['email'] = 'This email is already registered. Log in or reset your password.';
     }
-    if ($v['account_number'] === '') {
-        $errors['account_number'] = 'Enter the account number printed on your bill.';
+    if ($accountNumber === '') {
+        $errors['account_number'] = 'Enter the account number printed on your bill, using numbers and dashes only.';
     }
-    if ($v['meter_number'] === '') {
-        $errors['meter_number'] = 'Enter your meter number.';
+    if ($meterNumber === '') {
+        $errors['meter_number'] = 'Enter your meter number, using numbers and dashes only.';
     }
 
     $account = null;
     if (!$errors) {
-        $account = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$v['account_number'], $v['meter_number']]);
+        $account = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$accountNumber, $meterNumber]);
         if (!$account) {
             $errors['account_number'] = 'We could not find an account with that account number and meter number.';
         } elseif ($account['user_id'] !== null) {
@@ -92,10 +92,10 @@ auth_header('Create your account');
     </label>
     <div class="row-2" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
         <label style="min-width: 0;">Account number
-            <input name="account_number" value="<?= e($v['account_number']) ?>" placeholder="ACC-1000-0003" required style="width: 100%; min-width: 0;">
+            <?= prefixed_input('account_number', 'ACC-', $v['account_number'], '1000-0003') ?>
         </label>
         <label style="min-width: 0;">Meter number
-            <input name="meter_number" value="<?= e($v['meter_number']) ?>" placeholder="MTR-50003" required style="width: 100%; min-width: 0;">
+            <?= prefixed_input('meter_number', 'MTR-', $v['meter_number'], '50003') ?>
         </label>
     </div>
     <?= field_error($errors, 'account_number') ?><?= field_error($errors, 'meter_number') ?>

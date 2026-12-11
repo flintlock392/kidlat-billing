@@ -86,6 +86,69 @@ function post(string $key): string
     return is_string($v) ? trim($v) : '';
 }
 
+/**
+ * Rebuilds an account or meter number from what the customer typed: digits and dashes only,
+ * because the form already shows the prefix. Returns '' if anything else was entered.
+ * The prefix is also accepted in the input, for numbers pasted from a bill.
+ */
+function with_prefix(string $value, string $prefix): string
+{
+    $value = preg_replace('/^' . preg_quote($prefix, '/') . '/i', '', trim($value));
+    return preg_match('/^\d[\d-]*$/', $value) ? $prefix . $value : '';
+}
+
+/** Text box with a fixed prefix in front, accepting only digits and dashes. */
+function prefixed_input(string $name, string $prefix, string $value, string $placeholder): string
+{
+    $value = preg_replace('/^' . preg_quote($prefix, '/') . '/i', '', $value);
+    return '<span class="prefixed"><span class="prefix">' . e($prefix) . '</span>'
+         . '<input name="' . e($name) . '" value="' . e($value) . '" placeholder="' . e($placeholder) . '"'
+         . ' required inputmode="text" pattern="[0-9][0-9\-]*" autocomplete="off" title="Numbers and dashes only"'
+         . ' oninput="this.value=this.value.replace(/[^0-9-]/g,\'\').replace(/^-+/,\'\')"></span>';
+}
+
+/** Eye button that shows or hides the password box before it. Both go inside a .pw-field. */
+function password_eye(): string
+{
+    return '<button type="button" class="pw-eye" aria-label="Show password" title="Show password"'
+         . ' onclick="const show=this.classList.toggle(\'on\');this.previousElementSibling.type=show?\'text\':\'password\';this.title=show?\'Hide password\':\'Show password\';this.setAttribute(\'aria-label\',this.title)">'
+         . '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+         . '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>';
+}
+
+/**
+ * Live Weak / Medium / Strong bar for the password box named $inputName in the same form.
+ * "Strong" means every rule in password_problem() is met: 8+ characters, a capital letter,
+ * a number and a special character. Keep the checks below in step with that function.
+ */
+function password_meter(string $inputName): string
+{
+    static $scriptDone = false;
+    $html = '<div class="pw-meter" data-for="' . e($inputName) . '" aria-live="polite">'
+          . '<span class="pw-bars"><i></i><i></i><i></i></span><span class="pw-label"></span></div>';
+    if (!$scriptDone) {
+        $scriptDone = true;
+        $html .= <<<'JS'
+<script>
+document.querySelectorAll('.pw-meter').forEach(function (meter) {
+    var input = meter.closest('form').elements[meter.dataset.for];
+    var label = meter.querySelector('.pw-label');
+    function update() {
+        var p = input.value;
+        var met = (p.length >= 8) + /[A-Z]/.test(p) + /\d/.test(p) + /[^A-Za-z0-9]/.test(p);
+        var level = p === '' ? 0 : (met <= 2 ? 1 : (met === 3 ? 2 : 3));
+        meter.dataset.level = level;
+        label.textContent = ['', 'Weak', 'Medium', 'Strong'][level];
+    }
+    input.addEventListener('input', update);
+    update();
+});
+</script>
+JS;
+    }
+    return $html;
+}
+
 function is_post(): bool
 {
     return $_SERVER['REQUEST_METHOD'] === 'POST';

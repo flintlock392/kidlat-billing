@@ -146,3 +146,129 @@ function app_url(string $path): string
     $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
     return $scheme . '://' . $host . $dir . '/' . ltrim($path, '/');
 }
+
+
+// ---------- security questions (forgot password) ----------
+
+const MAX_RECOVERY_FAILS    = 5;
+const RECOVERY_LOCK_MINUTES = 15;
+
+/** The questions a customer can pick from. Keys are stored in the database, so never rename one. */
+const SECURITY_QUESTIONS = [
+    'first_pet'        => 'What was the name of your first pet?',
+    'birth_city'       => 'In what city or town were you born?',
+    'mother_maiden'    => "What is your mother's maiden name?",
+    'elementary'       => 'What was the name of your elementary school?',
+    'nickname'         => 'What was your childhood nickname?',
+    'teacher'          => 'What was the last name of your favorite teacher?',
+    'childhood_street' => 'What street did you grow up on?',
+    'best_friend'      => 'What is the first name of your childhood best friend?',
+    'first_ride'       => 'What was the make and model of your first car or motorcycle?',
+    'first_job'        => 'What was the name of your first employer?',
+];
+
+/** Answers are compared without caring about capitals, extra spaces or surrounding spaces. */
+function normalize_answer(string $answer): string
+{
+    return preg_replace('/\s+/u', ' ', mb_strtolower(trim($answer)));
+}
+
+/** The three question keys and answers sent by the registration / settings form. */
+function posted_security(): array
+{
+    $keys = $_POST['sq_key'] ?? [];
+    $answers = $_POST['sq_answer'] ?? [];
+    $keys = is_array($keys) ? array_values($keys) : [];
+    $answers = is_array($answers) ? array_values($answers) : [];
+    $outKeys = $outAnswers = [];
+    for ($i = 0; $i < 3; $i++) {
+        $outKeys[] = is_string($keys[$i] ?? null) ? $keys[$i] : '';
+        $outAnswers[] = is_string($answers[$i] ?? null) ? trim($answers[$i]) : '';
+    }
+    return [$outKeys, $outAnswers];
+}
+
+/** Returns an error message, or null when three different questions each have an answer. */
+function security_setup_problem(array $keys, array $answers): ?string
+{
+    foreach ($keys as $k) {
+        if (!isset(SECURITY_QUESTIONS[$k])) {
+            return 'Choose three security questions.';
+        }
+    }
+    if (count($keys) !== 3 || count(array_unique($keys)) !== 3) {
+        return 'Choose three different security questions.';
+    }
+    foreach ($answers as $a) {
+        if (mb_strlen($a) < 2 || mb_strlen($a) > 100) {
+            return 'Answer all three questions (2 to 100 characters each).';
+        }
+    }
+    return null;
+}
+
+/** Replace the user's security questions. Call inside a transaction when it matters. */
+function save_security_answers(int $userId, array $keys, array $answers): void
+{
+    db_exec('DELETE FROM security_answers WHERE user_id = ?', [$userId]);
+    foreach ($keys as $i => $key) {
+        db_exec(
+            'INSERT INTO security_answers (user_id, question_key, answer_hash) VALUES (?, ?, ?)',
+            [$userId, $key, password_hash(normalize_answer($answers[$i]), PASSWORD_DEFAULT)]
+        );
+    }
+}
+
+/** The user's three question keys in the order they were saved (empty if not set up). */
+function user_security_keys(int $userId): array
+{
+    return array_column(db_all('SELECT question_key FROM security_answers WHERE user_id = ? ORDER BY id', [$userId]), 'question_key');
+}
+
+/**
+ * Three believable questions for an email that has none, always the same for the same email,
+ * so the forgot-password form looks identical whether or not the account exists.
+ */
+function decoy_question_keys(string $email): array
+{
+    $keys = array_keys(SECURITY_QUESTIONS);
+    usort($keys, fn($a, $b) => strcmp(hash('sha256', $email . $a), hash('sha256', $email . $b)));
+    return array_slice($keys, 0, 3);
+}
+
+/** True only if all three answers match. Takes the same time whether or not the user exists. */
+function check_security_answers(?int $userId, array $answers): bool
+{
+    static $dummy = null;
+    $dummy ??= password_hash('not-a-real-answer', PASSWORD_DEFAULT);
+    $hashes = $userId ? db_all('SELECT answer_hash FROM security_answers WHERE user_id = ? ORDER BY id', [$userId]) : [];
+    $ok = count($hashes) === 3;
+    for ($i = 0; $i < 3; $i++) {
+        $match = password_verify(normalize_answer((string)($answers[$i] ?? '')), $hashes[$i]['answer_hash'] ?? $dummy);
+        $ok = $ok && $match;
+    }
+    return $ok;
+}
+
+/** Minutes left on a recovery lock (0 = not locked). */
+function recovery_lock_minutes(array $user): int
+{
+    $until = $user['recovery_locked_until'] ?? null;
+    $left = $until ? strtotime($until) - time() : 0;
+    return $left > 0 ? (int)ceil($left / 60) : 0;
+}
+
+function record_recovery_failure(int $userId): void
+{
+    db_exec('UPDATE users SET recovery_failed = recovery_failed + 1 WHERE id = ?', [$userId]);
+    db_exec(
+        'UPDATE users SET recovery_failed = 0, recovery_locked_until = DATE_ADD(NOW(), INTERVAL ' . RECOVERY_LOCK_MINUTES . ' MINUTE)
+          WHERE id = ? AND recovery_failed >= ' . MAX_RECOVERY_FAILS,
+        [$userId]
+    );
+}
+
+function clear_recovery_failures(int $userId): void
+{
+    db_exec('UPDATE users SET recovery_failed = 0, recovery_locked_until = NULL WHERE id = ?', [$userId]);
+}

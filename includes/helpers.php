@@ -149,6 +149,49 @@ JS;
     return $html;
 }
 
+/**
+ * Three "question + answer" pairs for registration and Settings. A question chosen in one
+ * box is greyed out in the others so the same question cannot be picked twice.
+ */
+function security_question_fields(array $keys = [], array $answers = []): string
+{
+    static $scriptDone = false;
+    $html = '<div class="sq-fields">';
+    for ($i = 0; $i < 3; $i++) {
+        $selected = $keys[$i] ?? '';
+        $html .= '<div class="sq-pair"><label>Question ' . ($i + 1)
+              . '<select name="sq_key[]" required><option value="">Choose a question…</option>';
+        foreach (SECURITY_QUESTIONS as $key => $text) {
+            $html .= '<option value="' . e($key) . '"' . ($key === $selected ? ' selected' : '') . '>' . e($text) . '</option>';
+        }
+        $html .= '</select></label>'
+               . '<input name="sq_answer[]" value="' . e($answers[$i] ?? '') . '" placeholder="Your answer" required maxlength="100"'
+               . ' autocomplete="off" aria-label="Answer to question ' . ($i + 1) . '"></div>';
+    }
+    $html .= '</div>';
+    if (!$scriptDone) {
+        $scriptDone = true;
+        $html .= <<<'JS'
+<script>
+document.querySelectorAll('.sq-fields').forEach(function (box) {
+    var selects = Array.from(box.querySelectorAll('select'));
+    function sync() {
+        var chosen = selects.map(function (s) { return s.value; });
+        selects.forEach(function (s) {
+            Array.from(s.options).forEach(function (o) {
+                o.disabled = o.value !== '' && o.value !== s.value && chosen.indexOf(o.value) !== -1;
+            });
+        });
+    }
+    selects.forEach(function (s) { s.addEventListener('change', sync); });
+    sync();
+});
+</script>
+JS;
+    }
+    return $html;
+}
+
 function is_post(): bool
 {
     return $_SERVER['REQUEST_METHOD'] === 'POST';

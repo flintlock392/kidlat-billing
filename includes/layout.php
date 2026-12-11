@@ -39,16 +39,41 @@ function page_header(string $title, array $user, ?array $account): void
 <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/../assets/css/style.css') ?>">
 </head>
 <body>
+<script>try { if (localStorage.getItem('kidlat-sidebar') === 'collapsed') document.body.classList.add('sidebar-collapsed'); } catch (e) {}</script>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-    <a class="brand" href="dashboard.php"><span class="logo">⚡</span> Kidlat Billing</a>
+    <div class="sidebar-head">
+        <a class="brand" href="dashboard.php" title="Kidlat Billing"><span class="logo">⚡</span><span class="label">Kidlat Billing</span></a>
+        <button type="button" class="burger" id="sidebar-burger" aria-label="Collapse menu" aria-expanded="true" onclick="toggleSidebar()">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+    </div>
     <nav>
         <?php foreach (NAV as $file => [$label, $icon]): ?>
-            <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>"><span class="ico"><?= e($icon) ?></span><?= e($label) ?></a>
+            <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>" title="<?= e($label) ?>"><span class="ico"><?= e($icon) ?></span><span class="label"><?= e($label) ?></span></a>
         <?php endforeach; ?>
     </nav>
-    <form method="post" action="logout.php" class="logout"><?= csrf_field() ?><button type="submit" class="link-btn">Log out</button></form>
+    <form method="post" action="logout.php" class="logout"><?= csrf_field() ?><button type="submit" class="link-btn" title="Log out"><span class="ico">⏻</span><span class="label">Log out</span></button></form>
 </aside>
+<script>
+function syncBurger() {
+    var collapsed = document.body.classList.contains('sidebar-collapsed');
+    var b = document.getElementById('sidebar-burger');
+    b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    b.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+}
+function toggleSidebar() {
+    // On a phone the sidebar is a slide-in drawer, so the burger simply closes it.
+    if (window.matchMedia('(max-width: 760px)').matches) {
+        document.getElementById('sidebar').classList.remove('open');
+        return;
+    }
+    var collapsed = document.body.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem('kidlat-sidebar', collapsed ? 'collapsed' : 'expanded'); } catch (e) {}
+    syncBurger();
+}
+syncBurger();
+</script>
 <div class="main">
     <header class="topbar">
         <button class="menu-btn" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>

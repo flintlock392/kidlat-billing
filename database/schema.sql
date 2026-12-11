@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 
 -- Children first, so foreign keys never block a drop.
+DROP TABLE IF EXISTS security_answers;
 DROP TABLE IF EXISTS password_tokens;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS bill_charges;
@@ -28,6 +29,8 @@ CREATE TABLE users (
     status        ENUM('pending', 'active') NOT NULL DEFAULT 'pending',
     failed_logins TINYINT UNSIGNED NOT NULL DEFAULT 0,
     locked_until  DATETIME NULL,
+    recovery_failed       TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    recovery_locked_until DATETIME NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email)
@@ -158,4 +161,17 @@ CREATE TABLE password_tokens (
     UNIQUE KEY uq_password_tokens_hash (token_hash),
     KEY idx_password_tokens_user (user_id, purpose),
     CONSTRAINT fk_password_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Each customer's three security questions for "Forgot password". question_key points to
+-- SECURITY_QUESTIONS in includes/auth.php; only a bcrypt hash of the answer is stored.
+CREATE TABLE security_answers (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id      INT UNSIGNED NOT NULL,
+    question_key VARCHAR(40) NOT NULL,
+    answer_hash  VARCHAR(255) NOT NULL,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_security_answers_question (user_id, question_key),
+    CONSTRAINT fk_security_answers_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

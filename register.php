@@ -10,6 +10,7 @@ if (current_user()) {
 
 $v = ['full_name' => '', 'email' => '', 'account_number' => '', 'meter_number' => ''];
 $errors = [];
+$sqKeys = $sqAnswers = [];
 
 if (is_post()) {
     verify_csrf();
@@ -35,6 +36,11 @@ if (is_post()) {
         $errors['meter_number'] = 'Enter your meter number, using numbers and dashes only.';
     }
 
+    [$sqKeys, $sqAnswers] = posted_security();
+    if ($problem = security_setup_problem($sqKeys, $sqAnswers)) {
+        $errors['security'] = $problem;
+    }
+
     $account = null;
     if (!$errors) {
         $account = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$accountNumber, $meterNumber]);
@@ -56,6 +62,7 @@ if (is_post()) {
             if ($linked !== 1) {
                 throw new RuntimeException('already linked');
             }
+            save_security_answers($userId, $sqKeys, $sqAnswers);
             $token = create_password_token($userId, 'set', 24 * 60);
             $pdo->commit();
         } catch (Throwable $t) {
@@ -99,6 +106,10 @@ auth_header('Create your account');
         </label>
     </div>
     <?= field_error($errors, 'account_number') ?><?= field_error($errors, 'meter_number') ?>
+    <h2 class="form-section">Security questions</h2>
+    <p class="hint">Choose three questions only you can answer. You will need them if you forget your password. Answers are not case sensitive.</p>
+    <?= security_question_fields($sqKeys, $sqAnswers) ?>
+    <?= field_error($errors, 'security') ?>
     <button class="btn btn-primary btn-block" type="submit">Register</button>
 </form>
 <div class="auth-links" style="align-items: center;">

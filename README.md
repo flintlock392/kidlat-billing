@@ -55,7 +55,7 @@ There is no email server, so the "set password" and "forgot password" emails sho
 
 | Epic | Page | What it does |
 |---|---|---|
-| KIDLAT-11 Login/Manage User | `login.php`, `register.php`, `set_password.php`, `forgot_password.php`, `profile.php` | Register with account number and meter number, set a password through a one-time link, log in, forgot password, change password. The account locks for 15 minutes after 5 failed logins. |
+| KIDLAT-11 Login/Manage User | `login.php`, `register.php`, `set_password.php`, `forgot_password.php`, `profile.php` | Register with account number and meter number, pick three security questions, set a password through a one-time link, log in, change password. Forgot password asks for the three security answers before it sends the reset link (5 wrong tries lock recovery for 15 minutes). Existing users can set or change their questions in Settings. The account locks for 15 minutes after 5 failed logins. |
 | KIDLAT-8 Creating Dashboard | `dashboard.php` | Amount due and due date, charges breakdown, bill status (Open/Paid/Overdue), current period kWh, trend vs. last month (%), daily average usage |
 | KIDLAT-9 Usage History | `usage_history.php` | kWh per billing period bar chart (6/12/24 periods), month-over-month table with kWh and % change, the most recent period highlighted |
 | KIDLAT-12 Usage Management | `usage_management.php` | Current period, consumption so far plus a daily chart, cost per kWh broken down, bill for the kWh used so far, projected bill, and a calculator for any kWh |
@@ -80,7 +80,7 @@ kidlat-billing/
 ├── index.php                  sends logged-in users to the dashboard, others to login
 ├── config/config.php          database login, demo switches
 ├── database/schema.sql        all tables (users, service_accounts, daily_usage, rates,
-│                              promotions, bills, bill_charges, payments, password_tokens)
+│                              promotions, bills, bill_charges, payments, password_tokens, security_answers)
 ├── includes/
 │   ├── bootstrap.php          loaded by every page (session, helpers)
 │   ├── db.php                 PDO connection + query helpers

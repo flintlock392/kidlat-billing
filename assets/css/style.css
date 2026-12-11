@@ -46,6 +46,22 @@ code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; font-size: .9e
 .logout { margin-top: auto; padding: 0 10px; }
 .link-btn { background: none; border: 0; color: #c9d3ea; cursor: pointer; padding: 6px 0; font: inherit; }
 .link-btn:hover { color: #fff; text-decoration: underline; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 22px; }
+.sidebar-head .brand { margin-bottom: 0; min-width: 0; white-space: nowrap; }
+.burger { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 8px; background: none; color: #c9d3ea; cursor: pointer; }
+.burger:hover { background: rgba(255,255,255,.08); color: #fff; }
+.burger:focus-visible { outline: 2px solid var(--accent); }
+.logout .link-btn { display: flex; align-items: center; gap: 10px; }
+.sidebar { flex: none; transition: width .2s; overflow: hidden; }
+@media (min-width: 761px) {
+    .sidebar-collapsed .sidebar { width: 68px; padding-left: 10px; padding-right: 10px; }
+    .sidebar-collapsed .sidebar-head { flex-direction: column; gap: 12px; }
+    .sidebar-collapsed .sidebar-head .brand { padding: 0; }
+    .sidebar-collapsed .sidebar .label { display: none; }
+    .sidebar-collapsed .sidebar nav a { justify-content: center; padding-left: 0; padding-right: 0; }
+    .sidebar-collapsed .logout { padding: 0; }
+    .sidebar-collapsed .logout .link-btn { width: 100%; justify-content: center; }
+}
 .main { flex: 1; min-width: 0; }
 .topbar { display: flex; align-items: center; gap: 14px; padding: 16px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .topbar h1 { font-size: 1.25rem; margin: 0; }
@@ -151,6 +167,10 @@ dialog.modal form { margin-top: 18px; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: .9rem; }
 .pager-links { display: flex; gap: 6px; flex-wrap: wrap; }
 .pager .current { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); cursor: default; }
+.form-section { font-size: 1rem; margin: 8px 0 -6px; }
+.sq-fields { display: flex; flex-direction: column; gap: 14px; }
+.sq-pair { display: flex; flex-direction: column; gap: 6px; }
+.sq-pair select { width: 100%; }
 .field-error { color: var(--bad); font-size: .85rem; font-weight: 500; }
 .radio-group { display: flex; gap: 10px; }
 .radio-card { flex: 1; border: 1px solid #cfd5e1; border-radius: 10px; padding: 12px; display: flex !important; flex-direction: row !important; align-items: center; gap: 10px !important; cursor: pointer; }

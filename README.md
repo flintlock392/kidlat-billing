@@ -28,7 +28,7 @@ To install without the browser: `php setup.php`. To import manually, load `datab
 | What | Value |
 |---|---|
 | Demo login | `jhon@example.com` / `Password123`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history |
-| Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Peter Parker (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Kerwin Noja (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Jepoy Dizon (Pasig City) |
+| Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City) |
 | Usage | 12 months of daily meter readings, with a hot-season peak in April and May |
 | Bills | 12 bills per account; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office, so they have no online payment history yet) |
 

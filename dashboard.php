@@ -21,7 +21,7 @@ $trend = ($latest && $previous) ? pct_change((float)$previous['kwh_consumed'], (
 $lastAvg = $latest ? (float)$latest['kwh_consumed'] / bill_days($latest) : 0;
 $progress = $period['days_in_period'] ? min(100, $period['days_with_data'] / $period['days_in_period'] * 100) : 0;
 ?>
-<div class="grid grid-3">
+<div class="grid grid-3 dash-grid">
     <section class="card hero stat">
         <span class="stat-label">Amount due</span>
         <span class="stat-value" data-test="amount-due"><?= money($amountDue) ?></span>
@@ -66,7 +66,7 @@ $progress = $period['days_in_period'] ? min(100, $period['days_with_data'] / $pe
         <span class="stat-sub">Projected: about <?= kwh($period['projected_kwh']) ?> by period end</span>
     </section>
 
-    <section class="card stat">
+    <section class="card stat dash-wide">
         <span class="stat-label">Daily average usage</span>
         <span class="stat-value" data-test="daily-average"><?= kwh($period['daily_average'], 1) ?></span>
         <span class="stat-sub">This period, per day</span>
@@ -77,7 +77,7 @@ $progress = $period['days_in_period'] ? min(100, $period['days_with_data'] / $pe
             <?php endif; ?></span>
     </section>
 
-    <section class="card">
+    <section class="card dash-charges">
         <div class="card-head"><h2>Charges breakdown</h2><?php if ($latest): ?><a href="bill_breakdown.php?bill=<?= (int)$latest['id'] ?>">Details →</a><?php endif; ?></div>
         <?php if ($charges): ?>
         <table>

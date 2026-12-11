@@ -48,11 +48,23 @@ $lowIdx = $values ? array_search(min($values), $values, true) : null;
 </div>
 
 <section class="card" style="margin-top:20px">
-    <h2>Month-over-month comparison</h2>
+    <h2 id="comparison">Month-over-month comparison</h2>
     <div class="table-wrap">
     <table>
         <thead><tr><th>Billing period</th><th class="num">kWh</th><th class="num">Change (kWh)</th><th class="num">Change (%)</th><th class="num">Daily avg</th><th class="num">Amount</th><th>Status</th></tr></thead>
         <tbody>
+        <?php
+        $rows = $bills;
+        $prevOf = [];
+        foreach ($rows as $i => $b) { $prevOf[$i] = $i > 0 ? $rows[$i - 1] : $compareBase; }
+        // Newest first; -1 stands for the period still in progress. Ten rows per page.
+        $order = [-1];
+        for ($i = count($rows) - 1; $i >= 0; $i--) { $order[] = $i; }
+        $perPage = 10;
+        $totalPages = max(1, (int)ceil(count($order) / $perPage));
+        $pageNo = min($totalPages, max(1, (int)($_GET['page'] ?? 1)));
+        foreach (array_slice($order, ($pageNo - 1) * $perPage, $perPage) as $i):
+            if ($i === -1): ?>
         <tr>
             <td><?= fmt_date($period['start'], 'M j') ?> – <?= fmt_date($period['end'], 'M j, Y') ?> <span class="badge badge-current">In progress</span></td>
             <td class="num"><?= number_format($period['kwh'], 1) ?></td>
@@ -60,11 +72,7 @@ $lowIdx = $values ? array_search(min($values), $values, true) : null;
             <td class="num"><?= number_format($period['daily_average'], 1) ?></td>
             <td class="num muted">—</td><td></td>
         </tr>
-        <?php
-        $rows = $bills;
-        $prevOf = [];
-        foreach ($rows as $i => $b) { $prevOf[$i] = $i > 0 ? $rows[$i - 1] : $compareBase; }
-        for ($i = count($rows) - 1; $i >= 0; $i--):
+        <?php continue; endif;
             $b = $rows[$i]; $p = $prevOf[$i];
             $diff = $p ? (float)$b['kwh_consumed'] - (float)$p['kwh_consumed'] : null;
             $pct = $p ? pct_change((float)$p['kwh_consumed'], (float)$b['kwh_consumed']) : null; ?>
@@ -77,9 +85,25 @@ $lowIdx = $values ? array_search(min($values), $values, true) : null;
                 <td class="num"><a href="bill_breakdown.php?bill=<?= (int)$b['id'] ?>"><?= money($b['total_amount']) ?></a></td>
                 <td><?= status_badge($b) ?></td>
             </tr>
-        <?php endfor; ?>
+        <?php endforeach; ?>
         </tbody>
     </table>
     </div>
+    <?php if ($totalPages > 1):
+        $from = ($pageNo - 1) * $perPage + 1;
+        $to = min(count($order), $pageNo * $perPage);
+        $link = fn(int $n) => 'usage_history.php?' . http_build_query(['months' => $months, 'page' => $n]) . '#comparison'; ?>
+    <nav class="pager" aria-label="Pages of billing periods">
+        <span class="muted">Showing <?= $from ?>–<?= $to ?> of <?= count($order) ?> billing periods</span>
+        <span class="pager-links">
+            <?php if ($pageNo > 1): ?><a class="btn btn-sm" href="<?= e($link($pageNo - 1)) ?>">← Previous</a><?php endif; ?>
+            <?php for ($n = 1; $n <= $totalPages; $n++):
+                if ($n === $pageNo): ?><span class="btn btn-sm current" aria-current="page"><?= $n ?></span>
+                <?php else: ?><a class="btn btn-sm" href="<?= e($link($n)) ?>"><?= $n ?></a><?php endif;
+            endfor; ?>
+            <?php if ($pageNo < $totalPages): ?><a class="btn btn-sm" href="<?= e($link($pageNo + 1)) ?>">Next →</a><?php endif; ?>
+        </span>
+    </nav>
+    <?php endif; ?>
 </section>
 <?php page_footer();

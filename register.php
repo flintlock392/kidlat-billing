@@ -1,7 +1,7 @@
 <?php
 // User registration (KIDLAT-11 / KIDLAT-37)
-// The customer proves they own an electricity account with its account number + meter number,
-// then receives a one-time link to set their password.
+// Every registration gets its own new service account: the account and meter numbers are
+// created here, never typed. The customer then receives a one-time link to set a password.
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/seed.php';
 
@@ -9,10 +9,27 @@ if (current_user()) {
     redirect('dashboard.php');
 }
 
-$v = ['full_name' => '', 'email' => '', 'account_number' => '', 'meter_number' => ''];
+$v = ['full_name' => '', 'email' => ''];
 $errors = [];
 $sqKeys = $sqAnswers = [];
-$isNewAccount = false;
+
+/**
+ * The next account and meter number in order: after ACC-1000-0011 / MTR-50011 come
+ * ACC-1000-0012 / MTR-50012. It follows the highest number of either kind, so the pair stays matched.
+ */
+function next_account_numbers(): array
+{
+    $last = 0;
+    foreach (db_all('SELECT account_number, meter_number FROM service_accounts') as $row) {
+        if (preg_match('/^ACC-1000-(\d{4,})$/', $row['account_number'], $m)) {
+            $last = max($last, (int)$m[1]);
+        }
+        if (preg_match('/^MTR-(5\d{4})$/', $row['meter_number'], $m)) {
+            $last = max($last, (int)$m[1] - 50000);
+        }
+    }
+    return [sprintf('ACC-1000-%04d', $last + 1), 'MTR-' . (50001 + $last)];
+}
 
 if (is_post()) {
     verify_csrf();
@@ -20,8 +37,6 @@ if (is_post()) {
         $v[$k] = post($k);
     }
     $v['email'] = strtolower($v['email']);
-    $accountNumber = with_prefix($v['account_number'], 'ACC-');
-    $meterNumber = with_prefix($v['meter_number'], 'MTR-');
 
     if (mb_strlen($v['full_name']) < 2 || mb_strlen($v['full_name']) > 120) {
         $errors['full_name'] = 'Enter your full name.';
@@ -31,32 +46,9 @@ if (is_post()) {
     } elseif (db_one('SELECT id FROM users WHERE email = ?', [$v['email']])) {
         $errors['email'] = 'This email is already registered. Log in or reset your password.';
     }
-    if ($accountNumber === '') {
-        $errors['account_number'] = 'Enter the account number printed on your bill, using numbers and dashes only.';
-    }
-    if ($meterNumber === '') {
-        $errors['meter_number'] = 'Enter your meter number, using numbers and dashes only.';
-    }
-
     [$sqKeys, $sqAnswers] = posted_security();
     if ($problem = security_setup_problem($sqKeys, $sqAnswers)) {
         $errors['security'] = $problem;
-    }
-
-    $account = null;
-    if (!$errors) {
-        $byNumber = db_one('SELECT * FROM service_accounts WHERE account_number = ?', [$accountNumber]);
-        $byMeter = db_one('SELECT * FROM service_accounts WHERE meter_number = ?', [$meterNumber]);
-        if (!$byNumber && !$byMeter) {
-            $account = null; // a brand-new account and meter: created below
-            $isNewAccount = true;
-        } elseif (!$byNumber || !$byMeter || $byNumber['id'] !== $byMeter['id']) {
-            $errors['account_number'] = 'That account number or meter number already belongs to a different service account. Check both numbers.';
-        } elseif ($byNumber['user_id'] !== null) {
-            $errors['account_number'] = 'This service account is already registered to another user.';
-        } else {
-            $account = $byNumber;
-        }
     }
 
     if (!$errors) {
@@ -65,33 +57,25 @@ if (is_post()) {
         try {
             db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, \'pending\')', [$v['full_name'], $v['email']]);
             $userId = (int)$pdo->lastInsertId();
-            if ($isNewAccount) {
-                // unique keys on account_number and meter_number stop two people creating the same one
-                db_exec(
-                    'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
-                    [$userId, $v['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
-                );
-                seed_new_account((int)$pdo->lastInsertId(), $accountNumber, $userId, $v['full_name']);
-                $account = ['account_number' => $accountNumber];
-            } else {
-                // guard against two people linking the same account at once
-                $linked = db_exec('UPDATE service_accounts SET user_id = ? WHERE id = ? AND user_id IS NULL', [$userId, $account['id']]);
-                if ($linked !== 1) {
-                    throw new RuntimeException('already linked');
-                }
-            }
+            [$accountNumber, $meterNumber] = next_account_numbers();
+            db_exec(
+                'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
+                [$userId, $v['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
+            );
+            seed_new_account((int)$pdo->lastInsertId(), $accountNumber, $userId, $v['full_name']);
             save_security_answers($userId, $sqKeys, $sqAnswers);
             $token = create_password_token($userId, 'set', 24 * 60);
             $pdo->commit();
         } catch (Throwable $t) {
             $pdo->rollBack();
-            $errors['account_number'] = 'This service account was just registered by someone else.';
+            error_log('Registration failed: ' . $t->getMessage());
+            $errors['general'] = 'Registration did not go through. Please try again.';
         }
         if (!$errors) {
             send_demo_mail($v['email'], 'Set your Kidlat Billing password',
-                'Hi ' . $v['full_name'] . ', your account ' . $account['account_number'] . ' is registered. Use this link within 24 hours to set your password.',
+                'Hi ' . $v['full_name'] . ', your account ' . $accountNumber . ' (meter ' . $meterNumber . ') is registered. Use this link within 24 hours to set your password.',
                 app_url('set_password.php?token=' . $token));
-            flash('success', 'Registration received! We sent a link to ' . $v['email'] . ' to set your password.');
+            flash('success', 'Registration received! Your account number is ' . $accountNumber . ' and your meter number is ' . $meterNumber . '. We sent a link to ' . $v['email'] . ' to set your password.');
             redirect('login.php');
         }
     }
@@ -104,7 +88,8 @@ function field_error(array $errors, string $k): string
 
 auth_header('Create your account');
 ?>
-<p class="muted">Enter your account number and meter number from your bill. If they are new, a new service account is created for you.</p>
+<p class="muted">A new electricity account is created for you, with its own account and meter numbers.</p>
+<?php if (isset($errors['general'])): ?><div class="alert alert-error"><?= e($errors['general']) ?></div><?php endif; ?>
 <form method="post" class="form" novalidate>
     <?= csrf_field() ?>
     <label>Full name
@@ -115,15 +100,6 @@ auth_header('Create your account');
         <input type="email" name="email" value="<?= e($v['email']) ?>" required autocomplete="email">
         <?= field_error($errors, 'email') ?>
     </label>
-    <div class="row-2" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);">
-        <label style="min-width: 0;">Account number
-            <?= prefixed_input('account_number', 'ACC-', $v['account_number'], '1000-0003') ?>
-        </label>
-        <label style="min-width: 0;">Meter number
-            <?= prefixed_input('meter_number', 'MTR-', $v['meter_number'], '50003') ?>
-        </label>
-    </div>
-    <?= field_error($errors, 'account_number') ?><?= field_error($errors, 'meter_number') ?>
     <h2 class="form-section">Security questions</h2>
     <p class="hint">Choose three questions only you can answer. You will need them if you forget your password. Answers are not case sensitive.</p>
     <?= security_question_fields($sqKeys, $sqAnswers) ?>

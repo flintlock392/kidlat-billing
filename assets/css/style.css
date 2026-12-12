@@ -260,3 +260,9 @@ dialog.modal .modal-actions { display: flex; justify-content: flex-end; gap: 10p
     .kv { grid-template-columns: 1fr; gap: 2px; }
     .kv dd { margin-bottom: 8px; }
 }
+.filter-bar { margin-bottom: 14px; }
+.filter-bar input, .filter-bar select { margin: 0; }
+.inline-form input.short { width: 110px; }
+.row-form { display: flex; gap: 6px; align-items: center; }
+.row-form input { padding: 6px 10px; min-width: 0; width: 100%; max-width: 240px; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }

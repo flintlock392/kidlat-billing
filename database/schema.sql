@@ -9,6 +9,7 @@
 SET NAMES utf8mb4;
 
 -- Children first, so foreign keys never block a drop.
+DROP TABLE IF EXISTS admin_log;
 DROP TABLE IF EXISTS security_answers;
 DROP TABLE IF EXISTS password_tokens;
 DROP TABLE IF EXISTS payments;
@@ -20,13 +21,15 @@ DROP TABLE IF EXISTS promotions;
 DROP TABLE IF EXISTS rates;
 DROP TABLE IF EXISTS users;
 
--- Customers who can log in. "pending" = registered but no password set yet.
+-- People who can log in: customers, and the super admin who sees everyone.
+-- "pending" = registered but no password set yet. "disabled" = turned off by the super admin.
 CREATE TABLE users (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     full_name     VARCHAR(120) NOT NULL,
     email         VARCHAR(190) NOT NULL,
     password_hash VARCHAR(255) NULL,
-    status        ENUM('pending', 'active') NOT NULL DEFAULT 'pending',
+    status        ENUM('pending', 'active', 'disabled') NOT NULL DEFAULT 'pending',
+    role          ENUM('user', 'superadmin') NOT NULL DEFAULT 'user',
     failed_logins TINYINT UNSIGNED NOT NULL DEFAULT 0,
     locked_until  DATETIME NULL,
     recovery_failed       TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -174,4 +177,16 @@ CREATE TABLE security_answers (
     PRIMARY KEY (id),
     UNIQUE KEY uq_security_answers_question (user_id, question_key),
     CONSTRAINT fk_security_answers_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What the super admin changed, and when.
+CREATE TABLE admin_log (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    admin_id   INT UNSIGNED NOT NULL,
+    action     VARCHAR(60) NOT NULL,
+    details    VARCHAR(255) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_admin_log_created (created_at),
+    CONSTRAINT fk_admin_log_user FOREIGN KEY (admin_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

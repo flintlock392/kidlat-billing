@@ -25,6 +25,27 @@ To install without the browser: `php setup.php`. To import manually, load `datab
 ### Hosting it online later
 The project ships with localhost settings only. To host it, create a new database at your host, copy `config/config.local.example.php` to `config/config.local.php` and fill in the host's values. `config.local.php` is git-ignored, so real passwords never reach GitHub.
 
+## Super admin
+
+A super admin sees every user's electricity usage and manages the system. Sign in on the normal
+login page with `superadmin@kidlat.test` / `Kidlat#Admin2026`, then change the password under
+**Profile**. This is a local test account: change it before using the app anywhere else.
+
+| Page | What it does |
+|---|---|
+| Overview | Totals for users, accounts, usage, billing and overdue amounts; 12-month usage chart; top consumers; run billing now |
+| All Usage | Usage of every registered user (or every account), search, year filter, CSV download |
+| Account detail | Charts, add or correct meter readings, bills, mark paid at the office, edit details, link or unlink the owner |
+| Users | Add, rename, deactivate or reactivate, unlock, send a password link |
+| Service Accounts | List and add electricity accounts |
+| Bills | Every bill with breakdown, filters, record office payments, CSV download |
+| Payments | Card and office payments, filters, CSV download |
+| Rates & Promos | Add future rates; add promotions and turn them on or off |
+| Activity Log | Every change made by the super admin |
+
+On an existing database, the `role` column, the `disabled` status, the `admin_log` table and the
+super admin account have to be added once; a fresh install (`setup.php`) includes them.
+
 ## 2. Demo data
 
 | What | Value |

@@ -12,6 +12,11 @@ const SEED_LOGIN_EMAIL    = 'jlcustodio0809@gmail.com';
 const SEED_LOGIN_PASSWORD = 'lorence09';
 const SEED_LOGIN_NAME     = 'Jhon Lorence Custodio';
 
+// Local test account that can see every user. Change its password in Profile after the first log in.
+const SEED_ADMIN_NAME     = 'Super Admin';
+const SEED_ADMIN_EMAIL    = 'superadmin@kidlat.test';
+const SEED_ADMIN_PASSWORD = 'Kidlat#Admin2026';
+
 const SEED_PAST_YEARS = 2; // full calendar years of history before this one
 
 /** Sample history starts in January, SEED_PAST_YEARS years ago. */
@@ -41,6 +46,19 @@ const SEED_SEASON = [
     1 => 0.85, 2 => 0.90, 3 => 1.08, 4 => 1.28, 5 => 1.32, 6 => 1.12,
     7 => 1.00, 8 => 0.97, 9 => 0.96, 10 => 0.95, 11 => 0.92, 12 => 0.90,
 ];
+
+/** Add the super admin if there is none yet. Returns true when one was created. */
+function seed_superadmin(): bool
+{
+    if (db_one('SELECT id FROM users WHERE role = "superadmin" OR email = ?', [SEED_ADMIN_EMAIL])) {
+        return false;
+    }
+    db_exec(
+        'INSERT INTO users (full_name, email, password_hash, status, role) VALUES (?, ?, ?, "active", "superadmin")',
+        [SEED_ADMIN_NAME, SEED_ADMIN_EMAIL, password_hash(SEED_ADMIN_PASSWORD, PASSWORD_DEFAULT)]
+    );
+    return true;
+}
 
 /** Create the database if it is missing, then rebuild every table. Erases existing data. */
 function run_schema(): void
@@ -104,6 +122,8 @@ function seed_database(): array
             [SEED_LOGIN_NAME, SEED_LOGIN_EMAIL, password_hash(SEED_LOGIN_PASSWORD, PASSWORD_DEFAULT), $firstMonth->format('Y-m-d H:i:s')]
         );
         $userId = (int)$pdo->lastInsertId();
+
+        seed_superadmin();
 
         foreach (SEED_ACCOUNTS as $i => $account) {
             $owner = $i === 0 ? $userId : null;

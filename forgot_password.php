@@ -14,7 +14,7 @@ if (is_post()) {
         $error = 'Enter a valid email address.';
     } else {
         $user = db_one('SELECT id, full_name, email, status, recovery_locked_until FROM users WHERE email = ?', [$email]);
-        $keys = $user ? user_security_keys((int)$user['id']) : [];
+        $keys = $user && $user['status'] !== 'disabled' ? user_security_keys((int)$user['id']) : [];
         if (count($keys) !== 3) {
             // Unknown email, or an account with no questions yet: show believable decoys so the
             // form looks the same either way. Their answers can never match.

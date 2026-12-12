@@ -10,7 +10,7 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['user_id'])) {
-            $user = db_one('SELECT id, full_name, email, status FROM users WHERE id = ? AND status = "active"', [$_SESSION['user_id']]);
+            $user = db_one('SELECT id, full_name, email, status, role FROM users WHERE id = ? AND status = "active"', [$_SESSION['user_id']]);
         }
     }
     return $user;
@@ -23,8 +23,17 @@ function require_login(): array
         flash('info', 'Please log in to continue.');
         redirect('login.php');
     }
+    // The super admin has no electricity account: only Profile is shared with customers.
+    if (is_superadmin($user) && basename($_SERVER['SCRIPT_NAME']) !== 'profile.php') {
+        redirect('admin.php');
+    }
     billing_cycle_for_user((int)$user['id']); // keep readings and bills current (once a day)
     return $user;
+}
+
+function is_superadmin(array $user): bool
+{
+    return ($user['role'] ?? '') === 'superadmin';
 }
 
 /** Service accounts linked to the user. */
@@ -78,6 +87,13 @@ function attempt_login(string $email, string $password): array
     if ($user['locked_until'] && strtotime($user['locked_until']) > time()) {
         $mins = (int)ceil((strtotime($user['locked_until']) - time()) / 60);
         return [null, "Too many failed attempts. Try again in $mins minute(s) or reset your password."];
+    }
+    // Only someone who knows the password is told that the account was turned off.
+    if ($user['status'] === 'disabled' && $user['password_hash'] && password_verify($password, $user['password_hash'])) {
+        return [null, 'This account has been deactivated. Please contact the administrator.'];
+    }
+    if ($user['status'] === 'disabled') {
+        return [null, $generic];
     }
     if ($user['status'] !== 'active' || !$user['password_hash']) {
         return [null, 'This account has no password yet. Use the link from your registration email, or "Forgot password".'];
@@ -135,7 +151,7 @@ function find_password_token(string $raw): ?array
     }
     return db_one(
         'SELECT t.*, u.email, u.full_name FROM password_tokens t JOIN users u ON u.id = t.user_id
-          WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > NOW()',
+          WHERE u.status <> "disabled" AND t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > NOW()',
         [hash('sha256', $raw)]
     );
 }

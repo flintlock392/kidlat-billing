@@ -15,6 +15,19 @@ const NAV = [
     'profile.php'          => ['Profile', 'person'],
 ];
 
+/** The super admin's menu. */
+const ADMIN_NAV = [
+    'admin.php'          => ['Overview', '▦'],
+    'admin_usage.php'    => ['All Usage', '▮'],
+    'admin_users.php'    => ['Users', '◉'],
+    'admin_accounts.php' => ['Service Accounts', '⌂'],
+    'admin_bills.php'    => ['Bills', '≡'],
+    'admin_payments.php' => ['Payments', '₱'],
+    'admin_rates.php'    => ['Rates & Promos', '%'],
+    'admin_log.php'      => ['Activity Log', '↺'],
+    'profile.php'        => ['Profile', 'person'],
+];
+
 function render_flashes(): void
 {
     foreach (take_flashes() as $f) {
@@ -32,7 +45,10 @@ function render_flashes(): void
 function page_header(string $title, array $user, ?array $account): void
 {
     $self = basename($_SERVER['SCRIPT_NAME']);
-    $accounts = user_accounts((int)$user['id']);
+    $admin = is_superadmin($user);
+    $nav = $admin ? ADMIN_NAV : NAV;
+    if ($self === 'admin_account.php') { $self = 'admin_usage.php'; } // detail page of All Usage
+    $accounts = $admin ? [] : user_accounts((int)$user['id']);
     ?>
 <!doctype html>
 <html lang="en">
@@ -46,13 +62,13 @@ function page_header(string $title, array $user, ?array $account): void
 <div class="shell">
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-head">
-        <a class="brand" href="dashboard.php" title="Kidlat Billing"><span class="logo">⚡</span><span class="label">Kidlat Billing</span></a>
+        <a class="brand" href="<?= $admin ? 'admin.php' : 'dashboard.php' ?>" title="Kidlat Billing"><span class="logo">⚡</span><span class="label">Kidlat Billing</span></a>
         <button type="button" class="burger" id="sidebar-burger" aria-label="Collapse menu" aria-expanded="true" onclick="toggleSidebar()">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
     </div>
     <nav>
-        <?php foreach (NAV as $file => [$label, $icon]): ?>
+        <?php foreach ($nav as $file => [$label, $icon]): ?>
             <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>" title="<?= e($label) ?>"><span class="ico"><?= $icon === 'person' ? PERSON_ICON : e($icon) ?></span><span class="label"><?= e($label) ?></span></a>
         <?php endforeach; ?>
     </nav>
@@ -91,6 +107,7 @@ syncBurger();
         <button class="menu-btn" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
         <h1><?= e($title) ?></h1>
         <div class="topbar-right">
+            <?php if ($admin): ?><span class="acct-pill">Super admin</span><?php endif; ?>
             <?php if (count($accounts) > 1): ?>
             <form method="post" action="service_accounts.php" class="acct-switch">
                 <?= csrf_field() ?><input type="hidden" name="action" value="switch">

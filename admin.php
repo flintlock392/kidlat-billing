@@ -14,15 +14,15 @@ if (is_post()) {
     redirect('admin.php');
 }
 
-$users = db_one('SELECT COUNT(*) AS n, COALESCE(SUM(status = "active"), 0) AS active FROM users WHERE role = "user"');
-$accounts = db_one('SELECT COUNT(*) AS n, COALESCE(SUM(user_id IS NULL), 0) AS free FROM service_accounts');
+$users = db_one('SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = \'active\' THEN 1 ELSE 0 END), 0) AS active FROM users WHERE role = \'user\'');
+$accounts = db_one('SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN user_id IS NULL THEN 1 ELSE 0 END), 0) AS free FROM service_accounts');
 $monthKwh = (float)db_one('SELECT COALESCE(SUM(kwh), 0) AS k FROM daily_usage WHERE usage_date BETWEEN ? AND ?', [date('Y-m-01'), date('Y-m-t')])['k'];
 $money = db_one(
     'SELECT COALESCE(SUM(total_amount), 0) AS billed,
-            COALESCE(SUM(IF(status = "Paid", total_amount, 0)), 0) AS collected,
-            COALESCE(SUM(IF(status = "Open", total_amount, 0)), 0) AS unpaid,
-            COALESCE(SUM(IF(status = "Open" AND due_date < ?, total_amount, 0)), 0) AS overdue,
-            COALESCE(SUM(status = "Open" AND due_date < ?), 0) AS overdue_count
+            COALESCE(SUM(CASE WHEN status = \'Paid\' THEN total_amount ELSE 0 END), 0) AS collected,
+            COALESCE(SUM(CASE WHEN status = \'Open\' THEN total_amount ELSE 0 END), 0) AS unpaid,
+            COALESCE(SUM(CASE WHEN status = \'Open\' AND due_date < ? THEN total_amount ELSE 0 END), 0) AS overdue,
+            COALESCE(SUM(CASE WHEN status = \'Open\' AND due_date < ? THEN 1 ELSE 0 END), 0) AS overdue_count
        FROM bills',
     [date('Y-m-d'), date('Y-m-d')]
 );

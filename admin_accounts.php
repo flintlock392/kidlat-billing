@@ -12,7 +12,7 @@ if (is_post()) {
     $accountNumber = with_prefix($new['account_number'], 'ACC-');
     $meterNumber = with_prefix($new['meter_number'], 'MTR-');
     $ownerId = (int)post('user_id');
-    $owner = $ownerId ? db_one('SELECT id FROM users WHERE id = ? AND role = "user"', [$ownerId]) : null;
+    $owner = $ownerId ? db_one('SELECT id FROM users WHERE id = ? AND role = \'user\'', [$ownerId]) : null;
     if ($accountNumber === '' || $meterNumber === '') {
         $error = 'Enter the account and meter number using numbers and dashes only.';
     } elseif (mb_strlen($new['account_name']) < 2 || mb_strlen($new['account_name']) > 120 || mb_strlen($new['service_address']) < 5 || mb_strlen($new['service_address']) > 255) {
@@ -44,7 +44,7 @@ if (is_post()) {
 $search = get_param('q');
 $rows = array_values(array_filter(all_accounts(), fn($a) => matches($search, [$a['account_name'], $a['account_number'], $a['meter_number'], $a['service_address'], (string)$a['owner_email']])));
 [$page, $pager] = paginate($rows, 'service accounts');
-$owners = db_all('SELECT id, full_name, email FROM users WHERE role = "user" ORDER BY full_name');
+$owners = db_all('SELECT id, full_name, email FROM users WHERE role = \'user\' ORDER BY full_name');
 
 page_header('Service Accounts', $user, null);
 ?>

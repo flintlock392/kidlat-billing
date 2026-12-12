@@ -19,7 +19,7 @@ $overdue = array_values(array_filter($open, 'is_overdue')); // oldest first
 $overdueTotal = array_sum(array_map(fn($b) => (float)$b['total_amount'], $overdue));
 $otherOverdue = (int)db_one(
     'SELECT COUNT(*) AS n FROM bills b JOIN service_accounts a ON a.id = b.service_account_id
-      WHERE a.user_id = ? AND a.id <> ? AND b.status = "Open" AND b.due_date < ?',
+      WHERE a.user_id = ? AND a.id <> ? AND b.status = \'Open\' AND b.due_date < ?',
     [$user['id'], $accId, date('Y-m-d')]
 )['n'];
 $charges = $latest ? bill_charges((int)$latest['id']) : [];

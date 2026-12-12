@@ -10,7 +10,7 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['user_id'])) {
-            $user = db_one('SELECT id, full_name, email, status, role FROM users WHERE id = ? AND status = "active"', [$_SESSION['user_id']]);
+            $user = db_one('SELECT id, full_name, email, status, role FROM users WHERE id = ? AND status = \'active\'', [$_SESSION['user_id']]);
         }
     }
     return $user;
@@ -101,7 +101,7 @@ function attempt_login(string $email, string $password): array
     if (!password_verify($password, $user['password_hash'])) {
         $fails = (int)$user['failed_logins'] + 1;
         if ($fails >= MAX_FAILED_LOGINS) {
-            db_exec('UPDATE users SET failed_logins = 0, locked_until = DATE_ADD(NOW(), INTERVAL ' . LOCK_MINUTES . ' MINUTE) WHERE id = ?', [$user['id']]);
+            db_exec('UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?', [db_time_after(LOCK_MINUTES), $user['id']]);
             return [null, 'Too many failed attempts. Your account is locked for ' . LOCK_MINUTES . ' minutes.'];
         }
         db_exec('UPDATE users SET failed_logins = ? WHERE id = ?', [$fails, $user['id']]);
@@ -137,8 +137,8 @@ function create_password_token(int $userId, string $purpose, int $validMinutes):
     db_exec('UPDATE password_tokens SET used_at = NOW() WHERE user_id = ? AND purpose = ? AND used_at IS NULL', [$userId, $purpose]);
     $raw = bin2hex(random_bytes(32));
     db_exec(
-        'INSERT INTO password_tokens (user_id, token_hash, purpose, expires_at) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))',
-        [$userId, hash('sha256', $raw), $purpose, $validMinutes]
+        'INSERT INTO password_tokens (user_id, token_hash, purpose, expires_at) VALUES (?, ?, ?, ?)',
+        [$userId, hash('sha256', $raw), $purpose, db_time_after($validMinutes)]
     );
     return $raw;
 }
@@ -151,7 +151,7 @@ function find_password_token(string $raw): ?array
     }
     return db_one(
         'SELECT t.*, u.email, u.full_name FROM password_tokens t JOIN users u ON u.id = t.user_id
-          WHERE u.status <> "disabled" AND t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > NOW()',
+          WHERE u.status <> \'disabled\' AND t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > NOW()',
         [hash('sha256', $raw)]
     );
 }
@@ -279,9 +279,9 @@ function record_recovery_failure(int $userId): void
 {
     db_exec('UPDATE users SET recovery_failed = recovery_failed + 1 WHERE id = ?', [$userId]);
     db_exec(
-        'UPDATE users SET recovery_failed = 0, recovery_locked_until = DATE_ADD(NOW(), INTERVAL ' . RECOVERY_LOCK_MINUTES . ' MINUTE)
+        'UPDATE users SET recovery_failed = 0, recovery_locked_until = ?
           WHERE id = ? AND recovery_failed >= ' . MAX_RECOVERY_FAILS,
-        [$userId]
+        [db_time_after(RECOVERY_LOCK_MINUTES), $userId]
     );
 }
 

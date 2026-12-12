@@ -67,7 +67,10 @@ function fill_readings(int $accountId, DateTimeImmutable $today): int
     }
     foreach (array_chunk($rows, 200) as $chunk) {
         $marks = implode(', ', array_fill(0, count($chunk), '(?, ?, ?)'));
-        db_exec("INSERT IGNORE INTO daily_usage (service_account_id, usage_date, kwh) VALUES $marks", array_merge(...$chunk));
+        $sql = db_is_pgsql()
+            ? "INSERT INTO daily_usage (service_account_id, usage_date, kwh) VALUES $marks ON CONFLICT DO NOTHING"
+            : "INSERT IGNORE INTO daily_usage (service_account_id, usage_date, kwh) VALUES $marks";
+        db_exec($sql, array_merge(...$chunk));
     }
     return count($rows);
 }

@@ -10,7 +10,7 @@ $search = get_param('q');
 $show = get_param('show') === 'all' ? 'all' : 'registered';
 
 $yearly = [];
-foreach (db_all('SELECT service_account_id AS id, SUM(kwh_consumed) AS kwh, COUNT(*) AS months FROM bills WHERE YEAR(period_start) = ? GROUP BY service_account_id', [$year]) as $r) {
+foreach (db_all('SELECT service_account_id AS id, SUM(kwh_consumed) AS kwh, COUNT(*) AS months FROM bills WHERE EXTRACT(YEAR FROM period_start) = ? GROUP BY service_account_id', [$year]) as $r) {
     $yearly[(int)$r['id']] = $r;
 }
 

@@ -95,10 +95,19 @@ final class BankingSystem
 {
     public const CARD_LIMIT = 50000.00;
 
-    /** Real-time authorization check (simulated issuing bank). */
-    public function authorize(string $cardNumber, string $cvv, float $amount, string $cardType): array
+    /**
+     * Real-time authorization check.
+     * With BANK_API_URL set, this asks Banko ni Ceddy. Without it, the simulated bank below answers.
+     * $expiry is "MM/YY". $reference must be the same every time for the same bill.
+     */
+    public function authorize(string $cardNumber, string $cvv, float $amount, string $cardType, string $expiry = '', string $reference = ''): array
     {
         $n = CardValidator::digits($cardNumber);
+
+        if (defined('BANK_API_URL') && BANK_API_URL !== '') {
+            return $this->authorizeWithBank($n, $expiry, $cvv, $amount, $reference);
+        }
+
         usleep(300000); // a short pause, like a real network call
 
         $declines = [
@@ -116,6 +125,68 @@ final class BankingSystem
             return ['approved' => false, 'reason' => 'Exceeds card limit'];
         }
         return ['approved' => true, 'authorization_code' => self::authCode()];
+    }
+
+    /**
+     * Charges the card at Banko ni Ceddy: POST {BANK_API_URL}/api/partner/card-charge
+     * Returns ['approved' => true, 'authorization_code' => ...] or ['approved' => false, 'reason' => ...].
+     * The bank charges at most once per reference, so a retry of the same bill is safe.
+     */
+    private function authorizeWithBank(string $cardNumber, string $expiry, string $cvv, float $amount, string $reference): array
+    {
+        $unavailable = ['approved' => false, 'reason' => 'Bank system unavailable, please retry'];
+
+        $body = json_encode([
+            'cardNumber'  => $cardNumber,
+            'expiry'      => $expiry,
+            'cvv'         => $cvv,
+            'amount'      => number_format($amount, 2, '.', ''),
+            'referenceId' => $reference,
+            'description' => 'Electricity bill ' . $reference,
+        ]);
+
+        $curl = curl_init(rtrim(BANK_API_URL, '/') . '/api/partner/card-charge');
+        curl_setopt_array($curl, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $body,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'x-api-key: ' . BANK_API_KEY],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 10,
+        ]);
+        $response = curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+
+        // No answer, or the bank itself had a problem.
+        if ($response === false || $status >= 500) {
+            error_log('Bank API did not answer (HTTP ' . $status . ')');
+            return $unavailable;
+        }
+        // 401 means BANK_API_KEY is wrong. That is our mistake, not the customer's.
+        if ($status === 401) {
+            error_log('Bank API refused our key. Check BANK_API_KEY.');
+            return $unavailable;
+        }
+
+        $answer = json_decode($response, true);
+        if (!is_array($answer)) {
+            return $unavailable;
+        }
+
+        if ($status === 200 && !empty($answer['ok'])) {
+            // The bank's receipt number is our authorization code. It fits in 20 characters.
+            return ['approved' => true, 'authorization_code' => substr((string)$answer['receipt']['id'], 0, 20)];
+        }
+        if ($status === 400) {
+            return ['approved' => false, 'reason' => 'Card details are invalid'];
+        }
+        if ($status === 409) {
+            return ['approved' => false, 'reason' => 'This bill was already charged to a different card. Please contact support'];
+        }
+        // 402: the bank's reason, like "Card declined." or "Insufficient balance."
+        $reason = rtrim((string)($answer['error'] ?? 'Card declined'), '.');
+        return ['approved' => false, 'reason' => substr($reason, 0, 150)];
     }
 
     private static function authCode(): string
@@ -158,7 +229,8 @@ final class PaymentGateway
         if (CardValidator::validate($card)) {
             return $base + ['status' => 'Declined', 'decline_reason' => 'Card details are invalid'];
         }
-        $auth = $this->bank->authorize($digits, $card['cvv'], $amount, $card['card_type']);
+        $expiry = sprintf('%02d/%02d', (int)$card['exp_month'], (int)$card['exp_year'] % 100);
+        $auth = $this->bank->authorize($digits, $card['cvv'], $amount, $card['card_type'], $expiry, $billNumber);
         return $auth['approved']
             ? $base + ['status' => 'Approved', 'authorization_code' => $auth['authorization_code']]
             : $base + ['status' => 'Declined', 'decline_reason' => $auth['reason']];
@@ -201,7 +273,7 @@ function process_bill_payment(int $billId, int $userId, array $card, ?PaymentGat
         $paymentId = (int)$pdo->lastInsertId();
 
         if ($res['status'] === 'Approved') {
-            db_exec('UPDATE bills SET status = "Paid", paid_at = NOW() WHERE id = ? AND status = "Open"', [$bill['id']]);
+            db_exec('UPDATE bills SET status = \'Paid\', paid_at = NOW() WHERE id = ? AND status = \'Open\'', [$bill['id']]);
         }
         $pdo->commit();
         return ['payment_id' => $paymentId];

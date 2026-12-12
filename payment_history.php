@@ -24,8 +24,8 @@ $officeRows = [];
 if ($status !== 'Declined') { // an office payment is never "declined"
     $sql = 'SELECT b.bill_number, b.period_start, b.total_amount, b.paid_at, a.account_number
               FROM bills b JOIN service_accounts a ON a.id = b.service_account_id
-             WHERE a.user_id = ? AND b.status = "Paid"
-               AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = "Approved")';
+             WHERE a.user_id = ? AND b.status = \'Paid\'
+               AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = \'Approved\')';
     $params = [$user['id']];
     if ($scope === 'account' && $account) { $sql .= ' AND a.id = ?'; $params[] = $account['id']; }
     $officeRows = db_all($sql . ' ORDER BY b.paid_at DESC, b.id DESC', $params);

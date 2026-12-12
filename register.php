@@ -63,7 +63,7 @@ if (is_post()) {
         $pdo = db();
         $pdo->beginTransaction();
         try {
-            db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, "pending")', [$v['full_name'], $v['email']]);
+            db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, \'pending\')', [$v['full_name'], $v['email']]);
             $userId = (int)$pdo->lastInsertId();
             if ($isNewAccount) {
                 // unique keys on account_number and meter_number stop two people creating the same one

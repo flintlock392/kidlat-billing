@@ -28,7 +28,8 @@ if (is_post()) {
             } elseif ($kwhValue === false || $kwhValue < 0 || $kwhValue > 1000) {
                 $error = 'Enter a reading between 0 and 1,000 kWh.';
             } else {
-                db_exec('INSERT INTO daily_usage (service_account_id, usage_date, kwh) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE kwh = VALUES(kwh)', [$id, $date, round($kwhValue, 2)]);
+                db_exec('INSERT INTO daily_usage (service_account_id, usage_date, kwh) VALUES (?, ?, ?) '
+                    . (db_is_pgsql() ? 'ON CONFLICT (service_account_id, usage_date) DO UPDATE SET kwh = EXCLUDED.kwh' : 'ON DUPLICATE KEY UPDATE kwh = VALUES(kwh)'), [$id, $date, round($kwhValue, 2)]);
                 admin_log($user, 'Meter reading', "$number $date set to " . round($kwhValue, 2) . ' kWh');
                 flash('success', 'Reading saved for ' . fmt_date($date) . '.');
             }
@@ -46,7 +47,7 @@ if (is_post()) {
             break;
         case 'owner':
             $ownerId = (int)post('user_id');
-            $owner = $ownerId ? db_one('SELECT id, email FROM users WHERE id = ? AND role = "user"', [$ownerId]) : null;
+            $owner = $ownerId ? db_one('SELECT id, email FROM users WHERE id = ? AND role = \'user\'', [$ownerId]) : null;
             if ($ownerId && !$owner) {
                 $error = 'That user does not exist.';
             } else {
@@ -77,7 +78,7 @@ $year = (int)get_param('year');
 if (!in_array($year, $years, true)) { $year = $years[0]; }
 $inYear = array_values(array_filter($all, fn($b) => (int)substr($b['period_start'], 0, 4) === $year));
 $days = daily_usage_between($id, $period['start'], $period['end']);
-$owners = db_all('SELECT id, full_name, email FROM users WHERE role = "user" ORDER BY full_name');
+$owners = db_all('SELECT id, full_name, email FROM users WHERE role = \'user\' ORDER BY full_name');
 [$billRows, $pager] = paginate(array_reverse($inYear), 'bills in ' . $year);
 
 page_header('Account ' . $number, $user, null);

@@ -45,11 +45,11 @@ const SEED_SEASON = [
 /** Add the super admin if there is none yet. Returns true when one was created. */
 function seed_superadmin(): bool
 {
-    if (db_one('SELECT id FROM users WHERE role = "superadmin" OR email = ?', [SEED_ADMIN_EMAIL])) {
+    if (db_one('SELECT id FROM users WHERE role = \'superadmin\' OR email = ?', [SEED_ADMIN_EMAIL])) {
         return false;
     }
     db_exec(
-        'INSERT INTO users (full_name, email, password_hash, status, role) VALUES (?, ?, ?, "active", "superadmin")',
+        'INSERT INTO users (full_name, email, password_hash, status, role) VALUES (?, ?, ?, \'active\', \'superadmin\')',
         [SEED_ADMIN_NAME, SEED_ADMIN_EMAIL, password_hash(SEED_ADMIN_PASSWORD, PASSWORD_DEFAULT)]
     );
     return true;
@@ -58,6 +58,9 @@ function seed_superadmin(): bool
 /** Create the database if it is missing, then rebuild every table. Erases existing data. */
 function run_schema(): void
 {
+    if (db_is_pgsql()) {
+        throw new RuntimeException('setup.php works with MySQL only. A Supabase database is filled from its SQL Editor.');
+    }
     $file = __DIR__ . '/../database/schema.sql';
     $sql = is_file($file) ? file_get_contents($file) : false;
     if ($sql === false) {
@@ -197,6 +200,9 @@ function seed_usage(int $accountId, float $monthlyKwh, DateTimeImmutable $from):
  */
 function seed_new_account(int $accountId, string $accountNumber, int $userId, string $holderName): void
 {
+    if (function_exists('set_time_limit')) { // some shared hosts turn it off
+        set_time_limit(180); // many small inserts, slow on a database that is far away
+    }
     mt_srand(crc32($accountNumber));
     $monthlyKwh = mt_rand(90, 330);
     $firstMonth = seed_first_month();
@@ -228,7 +234,7 @@ function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth,
             }
             seed_payment($billId, $userId, $paidAt, null, $m, $holderName);
         }
-        db_exec('UPDATE bills SET status = "Paid", paid_at = ? WHERE id = ?', [$paidAt->format('Y-m-d H:i:s'), $billId]);
+        db_exec('UPDATE bills SET status = \'Paid\', paid_at = ? WHERE id = ?', [$paidAt->format('Y-m-d H:i:s'), $billId]);
     }
 }
 

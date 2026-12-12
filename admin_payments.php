@@ -20,7 +20,7 @@ foreach (db_all(
 foreach (db_all(
     'SELECT b.bill_number, b.total_amount, b.paid_at, a.account_number, a.account_name FROM bills b
        JOIN service_accounts a ON a.id = b.service_account_id
-      WHERE b.status = "Paid" AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = "Approved")'
+      WHERE b.status = \'Paid\' AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = \'Approved\')'
 ) as $b) {
     $rows[] = ['when' => $b['paid_at'], 'bill' => $b['bill_number'], 'account' => $b['account_number'], 'payer' => $b['account_name'],
         'method' => 'office', 'detail' => 'At the office', 'amount' => (float)$b['total_amount'], 'status' => 'Approved', 'note' => ''];

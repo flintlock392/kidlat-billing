@@ -128,7 +128,7 @@ function generate_bill(int $accountId, string $periodStart, string $periodEnd): 
     try {
         db_exec(
             'INSERT INTO bills (service_account_id, bill_number, period_start, period_end, due_date, kwh_consumed, total_amount, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, "Open")',
+             VALUES (?, ?, ?, ?, ?, ?, ?, \'Open\')',
             [$accountId, $number, $periodStart, $periodEnd, $due, $kwh, $calc['total']]
         );
         $billId = (int)$pdo->lastInsertId();
@@ -169,7 +169,7 @@ function latest_bill(int $accountId): ?array
 
 function open_bills(int $accountId): array
 {
-    return db_all('SELECT * FROM bills WHERE service_account_id = ? AND status = "Open" ORDER BY due_date ASC', [$accountId]);
+    return db_all('SELECT * FROM bills WHERE service_account_id = ? AND status = \'Open\' ORDER BY due_date ASC', [$accountId]);
 }
 
 /**

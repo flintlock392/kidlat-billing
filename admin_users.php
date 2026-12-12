@@ -19,7 +19,7 @@ if (is_post()) {
         } elseif (db_one('SELECT id FROM users WHERE email = ?', [$new['email']])) {
             $error = 'That email is already registered.';
         } else {
-            db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, "pending")', [$new['full_name'], $new['email']]);
+            db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, \'pending\')', [$new['full_name'], $new['email']]);
             $target = db_one('SELECT * FROM users WHERE email = ?', [$new['email']]);
             send_password_link($target);
             admin_log($user, 'User added', $new['email']);
@@ -27,11 +27,11 @@ if (is_post()) {
         }
     } else {
         // Only customers can be changed here, never a super admin.
-        $target = db_one('SELECT * FROM users WHERE id = ? AND role = "user"', [(int)post('user_id')]);
+        $target = db_one('SELECT * FROM users WHERE id = ? AND role = \'user\'', [(int)post('user_id')]);
         if (!$target) {
             $error = 'That user does not exist.';
         } elseif ($action === 'deactivate') {
-            db_exec('UPDATE users SET status = "disabled" WHERE id = ?', [$target['id']]);
+            db_exec('UPDATE users SET status = \'disabled\' WHERE id = ?', [$target['id']]);
             db_exec('UPDATE password_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [$target['id']]);
             admin_log($user, 'User deactivated', $target['email']);
             flash('success', $target['full_name'] . ' can no longer log in.');
@@ -66,9 +66,11 @@ if (is_post()) {
 
 $search = get_param('q');
 $rows = db_all(
-    'SELECT u.*, GROUP_CONCAT(a.account_number ORDER BY a.account_number SEPARATOR ", ") AS accounts
+    'SELECT u.*, ' . (db_is_pgsql()
+        ? 'STRING_AGG(a.account_number, \', \' ORDER BY a.account_number)'
+        : 'GROUP_CONCAT(a.account_number ORDER BY a.account_number SEPARATOR \', \')') . ' AS accounts
        FROM users u LEFT JOIN service_accounts a ON a.user_id = u.id
-      WHERE u.role = "user" GROUP BY u.id ORDER BY u.full_name'
+      WHERE u.role = \'user\' GROUP BY u.id ORDER BY u.full_name'
 );
 $rows = array_values(array_filter($rows, fn($r) => matches($search, [$r['full_name'], $r['email'], (string)$r['accounts']])));
 [$page, $pager] = paginate($rows, 'users');

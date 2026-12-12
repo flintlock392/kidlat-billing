@@ -20,6 +20,9 @@ To install without the browser: `php setup.php`. To import manually, load `datab
 
 > **Setup erases all data.** `ALLOW_SETUP` is `false` by default, so `setup.php` refuses to run in the browser until you set it to `true` in `config/config.php` (running `php setup.php` from the command line also works). Set it back to `false` afterwards.
 
+### Using Supabase (PostgreSQL)
+The app runs on MySQL by default and can use a Supabase database instead. Load the tables with Supabase's SQL Editor, enable `pdo_pgsql` in PHP, then copy `config/config.local.example.php` to `config/config.local.php` and fill in the **Session pooler** values from the dashboard's **Connect** button. `setup.php` does not work with Supabase. Keep row-level security on: the app connects directly to the database, so the public API needs no access.
+
 ### Hosting it online later
 The project ships with localhost settings only. To host it, create a new database at your host, copy `config/config.local.example.php` to `config/config.local.php` and fill in the host's values. `config.local.php` is git-ignored, so real passwords never reach GitHub.
 

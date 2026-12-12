@@ -87,7 +87,7 @@ function all_accounts(): array
 /** Calendar years that have at least one bill, newest first (always includes this year). */
 function bill_years(): array
 {
-    $years = array_map('intval', array_column(db_all('SELECT DISTINCT YEAR(period_start) AS y FROM bills'), 'y'));
+    $years = array_map('intval', array_column(db_all('SELECT DISTINCT EXTRACT(YEAR FROM period_start) AS y FROM bills'), 'y'));
     $years[] = (int)date('Y');
     $years = array_values(array_unique($years));
     rsort($years);
@@ -117,7 +117,7 @@ function record_office_payment(array $admin, int $billId): ?string
         return 'That bill does not exist.';
     }
     // The status condition stops the same bill being settled twice.
-    if (db_exec('UPDATE bills SET status = "Paid", paid_at = NOW() WHERE id = ? AND status = "Open"', [$billId]) !== 1) {
+    if (db_exec('UPDATE bills SET status = \'Paid\', paid_at = NOW() WHERE id = ? AND status = \'Open\'', [$billId]) !== 1) {
         return 'That bill is already paid.';
     }
     admin_log($admin, 'Office payment', $bill['bill_number'] . ' marked paid, ' . money($bill['total_amount']));

@@ -15,7 +15,7 @@ if ($token && is_post()) {
         $pdo->beginTransaction();
         $used = db_exec('UPDATE password_tokens SET used_at = NOW() WHERE id = ? AND used_at IS NULL', [$token['id']]);
         if ($used === 1) {
-            db_exec('UPDATE users SET password_hash = ?, status = "active", failed_logins = 0, locked_until = NULL WHERE id = ?',
+            db_exec('UPDATE users SET password_hash = ?, status = \'active\', failed_logins = 0, locked_until = NULL WHERE id = ?',
                 [password_hash($password, PASSWORD_DEFAULT), $token['user_id']]);
             $pdo->commit();
             flash('success', $token['purpose'] === 'set'

@@ -40,6 +40,7 @@ if (is_post() && $bill) {
     $form = array_intersect_key($card, $form);
     $errors = CardValidator::validate($card);
     if (!$errors) {
+        bank_sync(true); // the bill may have just been paid at the bank
         $result = process_bill_payment((int)$bill['id'], (int)$user['id'], $card);
         if (isset($result['payment_id'])) {
             redirect('payment_result.php?id=' . $result['payment_id']);

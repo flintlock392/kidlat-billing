@@ -7,6 +7,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/billing.php';
 require_once __DIR__ . '/cycle.php';
 require_once __DIR__ . '/layout.php';
+require_once __DIR__ . '/bank_sync.php';
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
@@ -18,4 +19,8 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     ]);
     session_name('kidlat_session');
     session_start();
+}
+
+if (!empty($_SESSION['user_id'])) {
+    bank_sync();
 }

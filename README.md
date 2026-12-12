@@ -12,9 +12,7 @@ Plain PHP 8 and MySQL: no framework, no Composer, no internet needed. It is set 
 2. Copy the `kidlat-billing` folder into `C:\xampp\htdocs\`.
 3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 4. Go to **http://localhost/kidlat-billing/setup.php** and click **Install / reset database**. This creates the `kidlat_billing` database if it is missing, then loads the tables and sample data.
-5. Log in at **http://localhost/kidlat-billing/** with:
-   - Email: `jlcustodio0809@gmail.com`
-   - Password: `lorence09`
+5. Open **http://localhost/kidlat-billing/**. Register a customer with one of the sample accounts below, or log in as the super admin.
 
 The defaults are `localhost`, user `root`, no password. If your MySQL root user has a password, set it in `config/config.php` (`DB_PASS`) before step 4.
 
@@ -46,16 +44,15 @@ login page with `superadmin@kidlat.test` / `Kidlat#Admin2026`, then change the p
 On an existing database, the `role` column, the `disabled` status, the `admin_log` table and the
 super admin account have to be added once; a fresh install (`setup.php`) includes them.
 
-## 2. Demo data
+## 2. Sample data
 
 | What | Value |
 |---|---|
-| Demo login | `jlcustodio0809@gmail.com` / `lorence09`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history. It has no security questions; add them in **Profile** to try Forgot password |
-| Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City)<br>`ACC-1000-0005` / `MTR-50005`: Napoleon Bonaparte (Mandaluyong City) |
+| Accounts to register or link | `ACC-1000-0001` / `MTR-50001`: Jhon Lorence Custodio (Makati City)<br>`ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City)<br>`ACC-1000-0005` / `MTR-50005`: Napoleon Bonaparte (Mandaluyong City) |
 | Usage | Daily meter readings from January two years ago, with a hot-season peak in April and May |
-| Bills | One bill per finished month since then; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office and are listed that way in Payment History) |
+| Bills | One bill per finished month since then; the latest one is **Open**, the rest are **Paid** (older bills count as paid at the office and are listed that way in Payment History) |
 
-All sample dates are worked out from today's date, so the demo always looks current.
+All sample dates are worked out from today's date, so the sample data always looks current.
 
 ### Test cards (simulated payment gateway)
 

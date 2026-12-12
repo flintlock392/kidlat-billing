@@ -1,16 +1,11 @@
 <?php
 // Database installer and sample data, called by setup.php:
 //   run_schema()     (re)creates every table from database/schema.sql - ERASES existing data
-//   seed_database()  loads the demo customer, accounts, usage, bills and payments
+//   seed_database()  loads the super admin, sample accounts, usage and bills
 // This file only defines functions, so opening it in a browser does nothing.
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/billing.php';
-
-// Must match the demo account shown on login.php.
-const SEED_LOGIN_EMAIL    = 'jlcustodio0809@gmail.com';
-const SEED_LOGIN_PASSWORD = 'lorence09';
-const SEED_LOGIN_NAME     = 'Jhon Lorence Custodio';
 
 // Local test account that can see every user. Change its password in Profile after the first log in.
 const SEED_ADMIN_NAME     = 'Super Admin';
@@ -32,7 +27,7 @@ function seed_month_count(): int
     return SEED_PAST_YEARS * 12 + (int)date('n') - 1;
 }
 
-// The first account belongs to the demo user; the rest are free to register or link.
+// Sample electricity accounts, free for customers to register or link.
 const SEED_ACCOUNTS = [
     ['name' => 'Jhon Lorence Custodio',  'number' => 'ACC-1000-0001', 'meter' => 'MTR-50001', 'monthly_kwh' => 250, 'address' => '123 Ayala Avenue, Makati City, Metro Manila'],
     ['name' => 'Calvin Castillo',        'number' => 'ACC-1000-0002', 'meter' => 'MTR-50002', 'monthly_kwh' => 90,  'address' => '45 Aguinaldo Highway, Tagaytay City, Cavite'],
@@ -117,23 +112,16 @@ function seed_database(): array
         seed_rates($firstMonth);
         seed_promotions($firstMonth);
 
-        db_exec(
-            'INSERT INTO users (full_name, email, password_hash, status, created_at) VALUES (?, ?, ?, "active", ?)',
-            [SEED_LOGIN_NAME, SEED_LOGIN_EMAIL, password_hash(SEED_LOGIN_PASSWORD, PASSWORD_DEFAULT), $firstMonth->format('Y-m-d H:i:s')]
-        );
-        $userId = (int)$pdo->lastInsertId();
-
         seed_superadmin();
 
-        foreach (SEED_ACCOUNTS as $i => $account) {
-            $owner = $i === 0 ? $userId : null;
+        foreach (SEED_ACCOUNTS as $account) {
             db_exec(
-                'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                [$owner, $account['name'], $account['number'], $account['meter'], $account['address'], $firstMonth->format('Y-m-d H:i:s')]
+                'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address, created_at) VALUES (NULL, ?, ?, ?, ?, ?)',
+                [$account['name'], $account['number'], $account['meter'], $account['address'], $firstMonth->format('Y-m-d H:i:s')]
             );
             $accountId = (int)$pdo->lastInsertId();
             seed_usage($accountId, $account['monthly_kwh'], $firstMonth);
-            seed_bills($accountId, $owner, $firstMonth);
+            seed_bills($accountId, null, $firstMonth);
         }
         $pdo->commit();
     } catch (Throwable $t) {
@@ -143,9 +131,9 @@ function seed_database(): array
         mt_srand(); // back to a random seed
     }
 
-    $free = array_map(fn($a) => $a['number'] . ' / ' . $a['meter'], array_slice(SEED_ACCOUNTS, 1));
+    $free = array_map(fn($a) => $a['number'] . ' / ' . $a['meter'], SEED_ACCOUNTS);
     return [
-        'login'    => SEED_LOGIN_EMAIL . ' / ' . SEED_LOGIN_PASSWORD,
+        'login'    => SEED_ADMIN_EMAIL . ' (password: see README.md)',
         'register' => implode(', ', $free) . ' (account number / meter number)',
     ];
 }
@@ -218,10 +206,10 @@ function seed_new_account(int $accountId, string $accountNumber, int $userId, st
 }
 
 /**
- * Bill every finished month. The latest bill stays Open and the rest are Paid: by card for the
- * demo user, or "at the office" (no payment record) for accounts nobody has registered yet.
+ * Bill every finished month. The latest bill stays Open and the rest are Paid: by card when the
+ * account has a user, or "at the office" (no payment record) when nobody has registered it yet.
  */
-function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth, string $holderName = SEED_LOGIN_NAME): void
+function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth, string $holderName = ''): void
 {
     $count = seed_month_count();
     for ($m = 0; $m < $count; $m++) {
@@ -245,7 +233,7 @@ function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth,
 }
 
 /** Record a card payment attempt for a bill: declined if a reason is given, approved otherwise. */
-function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string $declineReason, int $n = 0, string $holderName = SEED_LOGIN_NAME): void
+function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string $declineReason, int $n = 0, string $holderName = ''): void
 {
     $cards = [['credit', 'Visa', '1111'], ['credit', 'Mastercard', '4444'], ['debit', 'Visa', '5556']];
     $declinedCard = $declineReason === 'Insufficient funds' ? ['credit', 'Visa', '9995'] : $cards[0];

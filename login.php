@@ -27,21 +27,6 @@ if (is_post()) {
 auth_header('Log in');
 ?>
 <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
-<?php if (DEMO_MODE):
-    $demoEmail = 'jlcustodio0809@gmail.com';
-    $demoPassword = 'lorence09'; ?>
-<div class="alert alert-info" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-    <div>
-        <strong>Demo account</strong><br>
-        Email: <code><?= e($demoEmail) ?></code><br>
-        Password: <code><?= e($demoPassword) ?></code>
-    </div>
-    <button type="button" class="btn btn-sm"
-            onclick="document.querySelector('[name=email]').value='<?= e($demoEmail) ?>';document.querySelector('[name=password]').value='<?= e($demoPassword) ?>';">
-        Use demo account
-    </button>
-</div>
-<?php endif; ?>
 <form method="post" class="form" novalidate>
     <?= csrf_field() ?>
     <label>Email

@@ -51,7 +51,7 @@ $_SESSION['setup_csrf'] = bin2hex(random_bytes(16));
     <h1>Install the database</h1>
     <?php if ($message): ?>
         <div class="alert alert-success"><?= e($message) ?></div>
-        <p><strong>Demo login:</strong> <?= e($info['login']) ?></p>
+        <p><strong>Super admin login:</strong> <?= e($info['login']) ?></p>
         <p><strong>Try registering:</strong> <?= e($info['register']) ?></p>
         <p class="muted">For safety, set <code>ALLOW_SETUP</code> to <code>false</code> in <code>config/config.php</code> now.</p>
         <a class="btn btn-primary btn-block" href="login.php">Go to login</a>

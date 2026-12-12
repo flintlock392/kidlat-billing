@@ -31,8 +31,8 @@ The project ships with localhost settings only. To host it, create a new databas
 |---|---|
 | Demo login | `jlcustodio0809@gmail.com` / `lorence09`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history. It has no security questions; add them in **Profile** to try Forgot password |
 | Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City)<br>`ACC-1000-0005` / `MTR-50005`: Napoleon Bonaparte (Mandaluyong City) |
-| Usage | 12 months of daily meter readings, with a hot-season peak in April and May |
-| Bills | 12 bills per account; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office and are listed that way in Payment History) |
+| Usage | Daily meter readings from January two years ago, with a hot-season peak in April and May |
+| Bills | One bill per finished month since then; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office and are listed that way in Payment History) |
 
 All sample dates are worked out from today's date, so the demo always looks current.
 
@@ -59,7 +59,7 @@ There is no email server, so the "set password" and "forgot password" emails sho
 |---|---|---|
 | KIDLAT-11 Login/Manage User | `login.php`, `register.php`, `set_password.php`, `forgot_password.php`, `profile.php` | **Register** with a full name, email, account number and meter number (type digits and dashes only; `ACC-` and `MTR-` are added for you). A **new** account and meter number creates a new service account; an existing free pair claims it. Pick **three security questions**, then set a password through a one-time link. Passwords need 8+ characters, a capital letter, a number and a special character, with a live Weak/Medium/Strong meter and a show/hide eye on every password box. **Forgot password** asks for the email, then the three security answers, before it sends the reset link (5 wrong tries lock recovery for 15 minutes). **Profile** lets users change their name, password and security questions (users without questions are reminded to add them). The account locks for 15 minutes after 5 failed logins. Logging out asks for confirmation. |
 | KIDLAT-8 Creating Dashboard | `dashboard.php` | Equal-size cards that fit one screen without scrolling: amount due and due date, bill status with a pop-up explaining Open / Overdue / Paid, charges breakdown, current period kWh, trend vs. last month (%), daily average usage |
-| KIDLAT-9 Usage History | `usage_history.php` | kWh per billing period bar chart (6/12/24 periods), month-over-month table with kWh and % change (10 rows per page), the most recent period highlighted |
+| KIDLAT-9 Usage History | `usage_history.php` | Two filters, **Year** (a calendar year) and **Periods** (the last 6/12/24), drive the kWh bar chart, the summary cards (with the change in monthly average vs. the year before) and the month-over-month table (newest first, 10 rows per page) |
 | KIDLAT-12 Usage Management | `usage_management.php` | Current period, consumption so far plus a daily chart, cost per kWh broken down, bill for the kWh used so far, projected bill, and a calculator for any kWh |
 | KIDLAT-10 Bill Breakdown and Charges | `bill_breakdown.php` | Generation, transmission, distribution and system loss charges, VAT, universal charge, promotions (applied or not, and why), total amount due |
 | KIDLAT-14 Service Account Management | `service_accounts.php` | Account name, account number, meter number, service address; link more accounts; switch between them. A "service account" is one electricity connection (one meter), and one user can hold several |

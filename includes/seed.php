@@ -12,7 +12,20 @@ const SEED_LOGIN_EMAIL    = 'jlcustodio0809@gmail.com';
 const SEED_LOGIN_PASSWORD = 'lorence09';
 const SEED_LOGIN_NAME     = 'Jhon Lorence Custodio';
 
-const SEED_MONTHS = 12; // finished billing periods to create
+const SEED_PAST_YEARS = 2; // full calendar years of history before this one
+
+/** Sample history starts in January, SEED_PAST_YEARS years ago. */
+function seed_first_month(): DateTimeImmutable
+{
+    $year = (int)date('Y') - SEED_PAST_YEARS;
+    return new DateTimeImmutable("$year-01-01 00:00:00");
+}
+
+/** Finished months from seed_first_month() up to last month: one bill each. */
+function seed_month_count(): int
+{
+    return SEED_PAST_YEARS * 12 + (int)date('n') - 1;
+}
 
 // The first account belongs to the demo user; the rest are free to register or link.
 const SEED_ACCOUNTS = [
@@ -81,7 +94,7 @@ function seed_database(): array
     $pdo->beginTransaction();
     try {
         $thisMonth = new DateTimeImmutable('first day of this month midnight');
-        $firstMonth = $thisMonth->modify('-' . SEED_MONTHS . ' months');
+        $firstMonth = seed_first_month();
 
         seed_rates($firstMonth);
         seed_promotions($firstMonth);
@@ -122,8 +135,17 @@ function seed_rates(DateTimeImmutable $firstMonth): void
 {
     $sql = 'INSERT INTO rates (effective_from, generation_rate, transmission_rate, distribution_rate, system_loss_rate, universal_charge_rate, vat_percent)
             VALUES (?, ?, ?, ?, ?, ?, ?)';
-    db_exec($sql, [$firstMonth->format('Y-m-d'), 6.8500, 1.0500, 1.4500, 0.6200, 0.1800, 12]);
-    db_exec($sql, [$firstMonth->modify('+6 months')->format('Y-m-d'), 7.1200, 1.1200, 1.4900, 0.6500, 0.2000, 12]);
+    $thisMonth = new DateTimeImmutable('first day of this month midnight');
+    // keyed by date, so a later list replaces an earlier one that starts the same day
+    $lists = [
+        $firstMonth->format('Y-m-d') => [6.3500, 0.9800, 1.3800, 0.5800, 0.1600],
+        $firstMonth->modify('+12 months')->format('Y-m-d') => [6.6000, 1.0200, 1.4200, 0.6000, 0.1700],
+        $thisMonth->modify('-12 months')->format('Y-m-d') => [6.8500, 1.0500, 1.4500, 0.6200, 0.1800],
+        $thisMonth->modify('-6 months')->format('Y-m-d') => [7.1200, 1.1200, 1.4900, 0.6500, 0.2000],
+    ];
+    foreach ($lists as $from => $rates) {
+        db_exec($sql, [$from, ...$rates, 12]);
+    }
 }
 
 function seed_promotions(DateTimeImmutable $firstMonth): void
@@ -169,7 +191,7 @@ function seed_new_account(int $accountId, string $accountNumber, int $userId, st
 {
     mt_srand(crc32($accountNumber));
     $monthlyKwh = mt_rand(90, 330);
-    $firstMonth = (new DateTimeImmutable('first day of this month midnight'))->modify('-' . SEED_MONTHS . ' months');
+    $firstMonth = seed_first_month();
     seed_usage($accountId, $monthlyKwh, $firstMonth);
     seed_bills($accountId, $userId, $firstMonth, $holderName); // paid by card, so Payment History has entries
     mt_srand(); // go back to normal randomness
@@ -181,19 +203,20 @@ function seed_new_account(int $accountId, string $accountNumber, int $userId, st
  */
 function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth, string $holderName = SEED_LOGIN_NAME): void
 {
-    for ($m = 0; $m < SEED_MONTHS; $m++) {
+    $count = seed_month_count();
+    for ($m = 0; $m < $count; $m++) {
         $start = $firstMonth->modify("+$m months");
         $end = $start->modify('last day of this month');
         $billId = generate_bill($accountId, $start->format('Y-m-d'), $end->format('Y-m-d'));
         db_exec('UPDATE bills SET created_at = ? WHERE id = ?', [$end->modify('+1 day')->format('Y-m-d 06:00:00'), $billId]);
 
-        if ($m === SEED_MONTHS - 1) {
+        if ($m === $count - 1) {
             continue; // latest bill: left Open
         }
         $paidAt = $end->modify('+' . mt_rand(4, BILL_DUE_DAYS - 2) . ' days')->setTime(mt_rand(8, 20), mt_rand(0, 59));
         if ($userId !== null) {
-            if ($m === 3 || $m === 8) { // two declined attempts, to make the history realistic
-                seed_payment($billId, $userId, $paidAt->modify('-6 minutes'), $m === 3 ? 'Insufficient funds' : 'Incorrect CVV', 0, $holderName);
+            if ($m === $count - 9 || $m === $count - 4) { // two declined attempts, to make the history realistic
+                seed_payment($billId, $userId, $paidAt->modify('-6 minutes'), $m === $count - 9 ? 'Insufficient funds' : 'Incorrect CVV', 0, $holderName);
             }
             seed_payment($billId, $userId, $paidAt, null, $m, $holderName);
         }

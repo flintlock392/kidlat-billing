@@ -57,7 +57,7 @@ if (is_post()) {
 
 $savedKeys = user_security_keys((int)$user['id']);
 if (!isset($sqKeys)) { $sqKeys = $savedKeys; $sqAnswers = []; }
-page_header('Profile', $user, $account);
+page_header('User Profile', $user, $account);
 ?>
 <div class="grid grid-2">
     <section class="card">

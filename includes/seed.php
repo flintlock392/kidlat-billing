@@ -161,6 +161,21 @@ function seed_usage(int $accountId, float $monthlyKwh, DateTimeImmutable $from):
 }
 
 /**
+ * Give a service account that was just created (by registering or linking) 12 months of meter
+ * readings and monthly bills, the latest one Open so there is something to pay. The readings
+ * are the same for the same account number. Call it inside the caller's transaction.
+ */
+function seed_new_account(int $accountId, string $accountNumber): void
+{
+    mt_srand(crc32($accountNumber));
+    $monthlyKwh = mt_rand(90, 330);
+    $firstMonth = (new DateTimeImmutable('first day of this month midnight'))->modify('-' . SEED_MONTHS . ' months');
+    seed_usage($accountId, $monthlyKwh, $firstMonth);
+    seed_bills($accountId, null, $firstMonth);
+    mt_srand(); // go back to normal randomness
+}
+
+/**
  * Bill every finished month. The latest bill stays Open and the rest are Paid: by card for the
  * demo user, or "at the office" (no payment record) for accounts nobody has registered yet.
  */

@@ -3,6 +3,7 @@
 // The customer proves they own an electricity account with its account number + meter number,
 // then receives a one-time link to set their password.
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/seed.php';
 
 if (current_user()) {
     redirect('dashboard.php');
@@ -70,6 +71,7 @@ if (is_post()) {
                     'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
                     [$userId, $v['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
                 );
+                seed_new_account((int)$pdo->lastInsertId(), $accountNumber);
                 $account = ['account_number' => $accountNumber];
             } else {
                 // guard against two people linking the same account at once

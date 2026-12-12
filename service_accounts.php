@@ -1,6 +1,7 @@
 <?php
 // Service Account Management (KIDLAT-14 / KIDLAT-67): account name, account number, meter number, service address
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/seed.php';
 $user = require_login();
 
 $linkError = null;
@@ -25,10 +26,31 @@ if (is_post()) {
         $accountNumber = with_prefix($v['account_number'], 'ACC-');
         $meterNumber = with_prefix($v['meter_number'], 'MTR-');
         $acc = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$accountNumber, $meterNumber]);
+        $numberTaken = db_one('SELECT id FROM service_accounts WHERE account_number = ?', [$accountNumber]);
+        $meterTaken = db_one('SELECT id FROM service_accounts WHERE meter_number = ?', [$meterNumber]);
         if ($accountNumber === '' || $meterNumber === '') {
             $linkError = 'Enter the account number and meter number using numbers and dashes only.';
+        } elseif (!$acc && ($numberTaken || $meterTaken)) {
+            $linkError = 'That account number or meter number already belongs to a different service account. Check both numbers.';
         } elseif (!$acc) {
-            $linkError = 'No service account matches that account number and meter number.';
+            // brand-new account and meter: create it for this user (unique keys stop duplicates)
+            $pdo = db();
+            $pdo->beginTransaction();
+            try {
+                db_exec(
+                    'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
+                    [$user['id'], $user['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
+                );
+                $newId = (int)$pdo->lastInsertId();
+                seed_new_account($newId, $accountNumber);
+                $pdo->commit();
+                $_SESSION['account_id'] = $newId;
+                flash('success', 'Added ' . $accountNumber . ' to your profile.');
+                redirect('service_accounts.php');
+            } catch (Throwable $ex) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                $linkError = 'That account or meter number was just taken. Try again.';
+            }
         } elseif ((int)$acc['user_id'] === (int)$user['id']) {
             $linkError = 'This account is already linked to your profile.';
         } elseif ($acc['user_id'] !== null) {

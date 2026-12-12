@@ -57,9 +57,11 @@ $lowIdx = $values ? array_search(min($values), $values, true) : null;
         $rows = $bills;
         $prevOf = [];
         foreach ($rows as $i => $b) { $prevOf[$i] = $i > 0 ? $rows[$i - 1] : $compareBase; }
-        // Newest first; -1 stands for the period still in progress. Ten rows per page.
+        // Newest first: the month still in progress (-1) is at the top. It counts as one of the
+        // chosen periods, so "last 12" runs from December back to January this month.
         $order = [-1];
         for ($i = count($rows) - 1; $i >= 0; $i--) { $order[] = $i; }
+        $order = array_slice($order, 0, $months);
         $perPage = 10;
         $totalPages = max(1, (int)ceil(count($order) / $perPage));
         $pageNo = min($totalPages, max(1, (int)($_GET['page'] ?? 1)));

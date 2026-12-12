@@ -15,6 +15,13 @@ $previous = $bills[1] ?? null;
 $open = open_bills($accId);
 $amountDue = array_sum(array_map(fn($b) => (float)$b['total_amount'], $open));
 $nextDue = $open[0] ?? null;
+$overdue = array_values(array_filter($open, 'is_overdue')); // oldest first
+$overdueTotal = array_sum(array_map(fn($b) => (float)$b['total_amount'], $overdue));
+$otherOverdue = (int)db_one(
+    'SELECT COUNT(*) AS n FROM bills b JOIN service_accounts a ON a.id = b.service_account_id
+      WHERE a.user_id = ? AND a.id <> ? AND b.status = "Open" AND b.due_date < ?',
+    [$user['id'], $accId, date('Y-m-d')]
+)['n'];
 $charges = $latest ? bill_charges((int)$latest['id']) : [];
 $period = current_period($accId);
 $trend = ($latest && $previous) ? pct_change((float)$previous['kwh_consumed'], (float)$latest['kwh_consumed']) : null;
@@ -37,13 +44,24 @@ $progress = $period['days_in_period'] ? min(100, $period['days_with_data'] / $pe
 
     <section class="card stat">
         <span class="stat-label">Bill status</span>
-        <?php if ($latest): ?>
+        <?php if ($overdue): ?>
+            <span class="stat-value" data-test="bill-status"><?= status_badge($overdue[0]) ?></span>
+            <span class="stat-sub overdue-head"><?= count($overdue) ?> overdue bill<?= count($overdue) > 1 ? 's' : '' ?> · <?= money($overdueTotal) ?></span>
+            <ul class="overdue-list" data-test="overdue-bills">
+                <?php foreach (array_slice($overdue, 0, 3) as $b): ?>
+                    <li><a href="pay.php?bill=<?= (int)$b['id'] ?>"><?= fmt_date($b['period_start'], 'M Y') ?></a>
+                        <span>due <?= fmt_date($b['due_date'], 'M j') ?></span> <strong><?= money($b['total_amount']) ?></strong></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if (count($overdue) > 3): ?><span class="stat-sub"><a href="pay.php">+ <?= count($overdue) - 3 ?> more overdue</a></span><?php endif; ?>
+        <?php elseif ($latest): ?>
             <span class="stat-value" data-test="bill-status"><?= status_badge($latest) ?></span>
             <span class="stat-sub">Bill <?= e($latest['bill_number']) ?> · <?= e(period_label($latest)) ?></span>
             <span class="stat-sub"><?= $latest['status'] === 'Paid' ? 'Paid on ' . fmt_date($latest['paid_at']) : 'Due ' . fmt_date($latest['due_date']) ?></span>
         <?php else: ?>
             <span class="stat-sub">No bills yet.</span>
         <?php endif; ?>
+        <?php if ($otherOverdue): ?><span class="stat-sub overdue-head">+ <?= $otherOverdue ?> overdue on your other account<?= $otherOverdue > 1 ? 's' : '' ?></span><?php endif; ?>
         <?= status_guide() ?>
     </section>
 

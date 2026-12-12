@@ -6,15 +6,11 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/billing.php';
-require_once __DIR__ . '/auth.php';
 
 // Must match the demo account shown on login.php.
 const SEED_LOGIN_EMAIL    = 'jlcustodio0809@gmail.com';
 const SEED_LOGIN_PASSWORD = 'lorence09';
 const SEED_LOGIN_NAME     = 'Jhon Lorence Custodio';
-
-// Security questions of the demo user (question key => answer), for the Forgot password page.
-const SEED_SECURITY = ['first_pet' => 'Bantay', 'birth_city' => 'Makati', 'teacher' => 'Santos'];
 
 const SEED_MONTHS = 12; // finished billing periods to create
 
@@ -95,7 +91,6 @@ function seed_database(): array
             [SEED_LOGIN_NAME, SEED_LOGIN_EMAIL, password_hash(SEED_LOGIN_PASSWORD, PASSWORD_DEFAULT), $firstMonth->format('Y-m-d H:i:s')]
         );
         $userId = (int)$pdo->lastInsertId();
-        save_security_answers($userId, array_keys(SEED_SECURITY), array_values(SEED_SECURITY));
 
         foreach (SEED_ACCOUNTS as $i => $account) {
             $owner = $i === 0 ? $userId : null;
@@ -118,7 +113,6 @@ function seed_database(): array
     $free = array_map(fn($a) => $a['number'] . ' / ' . $a['meter'], array_slice(SEED_ACCOUNTS, 1));
     return [
         'login'    => SEED_LOGIN_EMAIL . ' / ' . SEED_LOGIN_PASSWORD,
-        'recovery' => 'security answers for the demo login: ' . implode(', ', SEED_SECURITY),
         'register' => implode(', ', $free) . ' (account number / meter number)',
     ];
 }

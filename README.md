@@ -1,9 +1,8 @@
-[README.md](https://github.com/user-attachments/files/36187917/README.md)
 # Kidlat Electricity Billing App
 
-A PHP + MySQL web app for the **Miralku (KIDLAT)** Jira project. Customers can log in, see their bill and usage, check the charges on each bill, pay by credit or debit card, and look back at past payments.
+A PHP + MySQL web app for the **Miralku (KIDLAT)** Jira project. Customers can register, log in, see their bill and usage, check the charges on each bill, pay by credit or debit card, and look back at past payments.
 
-Plain PHP 8 and MySQL: no framework, no Composer, no internet needed. It runs on XAMPP, WAMP, Laragon or any PHP host.
+Plain PHP 8 and MySQL: no framework, no Composer, no internet needed. It is set up to run **locally on XAMPP** (also works on WAMP or Laragon).
 
 ---
 
@@ -12,23 +11,26 @@ Plain PHP 8 and MySQL: no framework, no Composer, no internet needed. It runs on
 1. Install [XAMPP](https://www.apachefriends.org/) with **PHP 8.0 or newer**.
 2. Copy the `kidlat-billing` folder into `C:\xampp\htdocs\`.
 3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
-4. Go to **http://localhost/kidlat-billing/setup.php** and click **Install / reset database**.
+4. Go to **http://localhost/kidlat-billing/setup.php** and click **Install / reset database**. This creates the `kidlat_billing` database if it is missing, then loads the tables and sample data.
 5. Log in at **http://localhost/kidlat-billing/** with:
-   - Email: `jhon@example.com`
-   - Password: `Password123`
+   - Email: `jlcustodio0809@gmail.com`
+   - Password: `lorence09`
 
-If your MySQL root user has a password, set it in `config/config.php` (`DB_PASS`) before step 4.
+The defaults are `localhost`, user `root`, no password. If your MySQL root user has a password, set it in `config/config.php` (`DB_PASS`) before step 4.
 
 To install without the browser: `php setup.php`. To import manually, load `database/schema.sql` in phpMyAdmin and then run `php setup.php` for the sample data.
 
-> After installing, set `ALLOW_SETUP` to `false` in `config/config.php` so nobody can wipe the data.
+> **Setup erases all data.** `ALLOW_SETUP` is `false` by default, so `setup.php` refuses to run in the browser until you set it to `true` in `config/config.php` (running `php setup.php` from the command line also works). Set it back to `false` afterwards.
+
+### Hosting it online later
+The project ships with localhost settings only. To host it, create a new database at your host, copy `config/config.local.example.php` to `config/config.local.php` and fill in the host's values. `config.local.php` is git-ignored, so real passwords never reach GitHub.
 
 ## 2. Demo data
 
 | What | Value |
 |---|---|
-| Demo login | `jhon@example.com` / `Password123`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history |
-| Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City) |
+| Demo login | `jlcustodio0809@gmail.com` / `lorence09`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history. It has no security questions; add them in **Settings** to try Forgot password |
+| Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City)<br>`ACC-1000-0005` / `MTR-50005`: Napoleon Bonaparte (Mandaluyong City) |
 | Usage | 12 months of daily meter readings, with a hot-season peak in April and May |
 | Bills | 12 bills per account; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office, so they have no online payment history yet) |
 
@@ -36,7 +38,7 @@ All sample dates are worked out from today's date, so the demo always looks curr
 
 ### Test cards (simulated payment gateway)
 
-Use any name and any future expiry date.
+Use any name and any future expiry date. The 3-digit code on the back of the card is the CVV.
 
 | Card number | Result |
 |---|---|
@@ -55,14 +57,16 @@ There is no email server, so the "set password" and "forgot password" emails sho
 
 | Epic | Page | What it does |
 |---|---|---|
-| KIDLAT-11 Login/Manage User | `login.php`, `register.php`, `set_password.php`, `forgot_password.php`, `profile.php` | Register with account number and meter number, pick three security questions, set a password through a one-time link, log in, change password. Forgot password asks for the three security answers before it sends the reset link (5 wrong tries lock recovery for 15 minutes). Existing users can set or change their questions in Settings. The account locks for 15 minutes after 5 failed logins. |
-| KIDLAT-8 Creating Dashboard | `dashboard.php` | Amount due and due date, charges breakdown, bill status (Open/Paid/Overdue), current period kWh, trend vs. last month (%), daily average usage |
-| KIDLAT-9 Usage History | `usage_history.php` | kWh per billing period bar chart (6/12/24 periods), month-over-month table with kWh and % change, the most recent period highlighted |
+| KIDLAT-11 Login/Manage User | `login.php`, `register.php`, `set_password.php`, `forgot_password.php`, `profile.php` | **Register** with a full name, email, account number and meter number (type digits and dashes only; `ACC-` and `MTR-` are added for you). A **new** account and meter number creates a new service account; an existing free pair claims it. Pick **three security questions**, then set a password through a one-time link. Passwords need 8+ characters, a capital letter, a number and a special character, with a live Weak/Medium/Strong meter and a show/hide eye on every password box. **Forgot password** asks for the email, then the three security answers, before it sends the reset link (5 wrong tries lock recovery for 15 minutes). **Settings** lets users change their name, password and security questions (users without questions are reminded to add them). The account locks for 15 minutes after 5 failed logins. Logging out asks for confirmation. |
+| KIDLAT-8 Creating Dashboard | `dashboard.php` | Equal-size cards that fit one screen without scrolling: amount due and due date, bill status with a pop-up explaining Open / Overdue / Paid, charges breakdown, current period kWh, trend vs. last month (%), daily average usage |
+| KIDLAT-9 Usage History | `usage_history.php` | kWh per billing period bar chart (6/12/24 periods), month-over-month table with kWh and % change (10 rows per page), the most recent period highlighted |
 | KIDLAT-12 Usage Management | `usage_management.php` | Current period, consumption so far plus a daily chart, cost per kWh broken down, bill for the kWh used so far, projected bill, and a calculator for any kWh |
 | KIDLAT-10 Bill Breakdown and Charges | `bill_breakdown.php` | Generation, transmission, distribution and system loss charges, VAT, universal charge, promotions (applied or not, and why), total amount due |
-| KIDLAT-14 Service Account Management | `service_accounts.php` | Account name, account number, meter number, service address; link more accounts; switch between them |
+| KIDLAT-14 Service Account Management | `service_accounts.php` | Account name, account number, meter number, service address; link more accounts; switch between them. A "service account" is one electricity connection (one meter), and one user can hold several |
 | KIDLAT-13 Create Customer Payment | `pay.php`, `payment_result.php`, `includes/payment_gateway.php` | Card details, credit/debit choice, card check (Luhn, expiry, CVV), request sent to the gateway, real-time bank authorization, approval code, decline reason with **Try again**, bill set to Paid |
 | KIDLAT-15 View Payment History | `payment_history.php` | Past payments with date, card used, amount, status and auth code or decline reason; filter by account or status; saved in MySQL so they persist across sessions |
+
+The sidebar can be collapsed with the burger icon next to "Kidlat Billing" (the choice is remembered); on phones it becomes a slide-in menu.
 
 ### How a bill is calculated (`includes/billing.php`)
 1. Generation, transmission, distribution and system loss: kWh × each rate in the `rates` table.
@@ -78,27 +82,27 @@ To change prices, add a row to `rates` with a new `effective_from` date. To add 
 kidlat-billing/
 ├── index.html                 public landing page (Log in / Register)
 ├── index.php                  sends logged-in users to the dashboard, others to login
-├── config/config.php          database login, demo switches
-├── database/schema.sql        all tables (users, service_accounts, daily_usage, rates,
-│                              promotions, bills, bill_charges, payments, password_tokens, security_answers)
+├── config/
+│   ├── config.php             localhost database login, demo switches
+│   └── config.local.example.php  template for an online host (copy to config.local.php)
+├── database/schema.sql        all tables (users, service_accounts, daily_usage, rates, promotions,
+│                              bills, bill_charges, payments, password_tokens, security_answers)
 ├── includes/
 │   ├── bootstrap.php          loaded by every page (session, helpers)
 │   ├── db.php                 PDO connection + query helpers
-│   ├── auth.php               login, lockout, password tokens
-│   ├── billing.php            charge calculation, bill generation, usage stats
+│   ├── auth.php               login, lockout, password rules, password tokens, security questions
+│   ├── billing.php            charge calculation, bill generation, usage stats, status guide
 │   ├── payment_gateway.php    CardValidator, BankingSystem, PaymentGateway, process_bill_payment()
-│   ├── layout.php             sidebar layout
-│   ├── helpers.php            escaping, CSRF, flash messages, SVG chart
-│   └── seed.php               sample data
+│   ├── layout.php             sidebar layout, burger toggle, logout confirmation
+│   ├── helpers.php            escaping, CSRF, flash messages, SVG chart, form widgets
+│   └── seed.php               schema runner and sample data
 ├── assets/css/style.css
-├── tools/generate_bills.php   creates bills for finished months (run daily)
-├── tests/run_tests.php        automated checks for the Test stories
-├── *.php                      the pages
-└── TESTING.md                 manual test steps for every Test story
+└── *.php                      the pages
 ```
 
 ## 5. Security
 - Passwords are hashed with `password_hash()` (bcrypt). Reset links are random 64-character tokens; only their SHA-256 hash is stored, they work once, and they expire after 1 hour.
+- Security-question answers are hashed the same way (not case sensitive); repeated wrong answers lock recovery.
 - Every query uses PDO prepared statements, so no SQL injection.
 - Every output is escaped with `e()`, so no XSS.
 - Every form has a CSRF token.
@@ -106,10 +110,11 @@ kidlat-billing/
 - Users can only see and pay bills on their own service accounts.
 - Full card numbers and CVVs are **never stored**; only the brand and last 4 digits are kept.
 - Payments run in a database transaction with a row lock, so a bill can't be paid twice.
-- Forgot password shows the same message whether or not the email exists. (In demo mode the on-screen inbox still reveals it.)
+- Forgot password shows three questions whether or not the email exists (decoys for unknown emails). In demo mode the on-screen inbox still reveals real accounts.
 
 The payment gateway is a **simulation** for the class demo. For real payments, replace `BankingSystem::authorize()` with a provider such as PayMongo or Xendit, and serve the site over HTTPS.
 
-## 6. Tests
-- **Automated:** run `php tests/run_tests.php`. This runs 51 checks, each tagged with its Jira Test story. It **resets the database**, so run `setup.php` again before demoing.
-- **Manual:** follow `TESTING.md` for a click-through script for each Test story.
+## 6. Known limits
+- Sample bills and meter readings stop at the seeded months. Nothing generates new bills or readings automatically yet, so a brand-new service account starts empty.
+- There is no admin side, no late fees and no real email sending.
+- No automated test suite is included.

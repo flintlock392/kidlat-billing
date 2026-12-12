@@ -164,6 +164,8 @@ dialog.modal dl { margin: 0 0 12px; }
 dialog.modal dt { margin-top: 14px; }
 dialog.modal dd { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
 dialog.modal form { margin-top: 18px; }
+dialog.modal .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.logout dialog { color: var(--ink); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: .9rem; }
 .pager-links { display: flex; gap: 6px; flex-wrap: wrap; }
 .pager .current { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); cursor: default; }

@@ -53,7 +53,16 @@ function page_header(string $title, array $user, ?array $account): void
             <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>" title="<?= e($label) ?>"><span class="ico"><?= e($icon) ?></span><span class="label"><?= e($label) ?></span></a>
         <?php endforeach; ?>
     </nav>
-    <form method="post" action="logout.php" class="logout"><?= csrf_field() ?><button type="submit" class="link-btn" title="Log out"><span class="ico">⏻</span><span class="label">Log out</span></button></form>
+    <div class="logout">
+        <button type="button" class="link-btn" title="Log out" onclick="document.getElementById('logout-dialog').showModal()"><span class="ico">⏻</span><span class="label">Log out</span></button>
+        <dialog id="logout-dialog" class="modal" aria-labelledby="logout-title">
+            <h2 id="logout-title">Are you sure you want to log out?</h2>
+            <form method="post" action="logout.php" class="modal-actions"><?= csrf_field() ?>
+                <button type="button" class="btn" onclick="this.closest('dialog').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Yes, log out</button>
+            </form>
+        </dialog>
+    </div>
 </aside>
 <script>
 function syncBurger() {

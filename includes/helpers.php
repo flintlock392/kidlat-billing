@@ -101,10 +101,10 @@ function with_prefix(string $value, string $prefix): string
 function prefixed_input(string $name, string $prefix, string $value, string $placeholder): string
 {
     $value = preg_replace('/^' . preg_quote($prefix, '/') . '/i', '', $value);
-    return '<span class="prefixed"><span class="prefix">' . e($prefix) . '</span>'
-         . '<input name="' . e($name) . '" value="' . e($value) . '" placeholder="' . e($placeholder) . '"'
+    // The prefix is only a grey placeholder: it vanishes once the user types, and the server adds it back.
+    return '<input name="' . e($name) . '" value="' . e($value) . '" placeholder="' . e($prefix . $placeholder) . '"'
          . ' required inputmode="text" pattern="[0-9][0-9\-]*" autocomplete="off" title="Numbers and dashes only"'
-         . ' oninput="this.value=this.value.replace(/[^0-9-]/g,\'\').replace(/^-+/,\'\')"></span>';
+         . ' oninput="this.value=this.value.replace(/[^0-9-]/g,\'\').replace(/^-+/,\'\')">';
 }
 
 /** Eye button that shows or hides the password box before it. Both go inside a .pw-field. */

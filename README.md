@@ -68,6 +68,20 @@ There is no email server, so the "set password" and "forgot password" emails sho
 
 The sidebar can be collapsed with the burger icon next to "Kidlat Billing" (the choice is remembered); on phones it becomes a slide-in menu.
 
+### Automatic bill generation (`includes/cycle.php`)
+Every finished month is billed automatically, and meter readings are kept up to date, in two ways:
+- **When anyone uses the app.** The first page a customer opens each day brings their accounts up to date, so bills appear even if nothing is scheduled.
+- **On a schedule (recommended).** Run `tools/generate_bills.php` once a day to cover every account, even ones nobody has opened:
+  ```
+  C:\xampp\php\php.exe C:\xampp\htdocs\kidlat-billing\tools\generate_bills.php
+  ```
+  To schedule it with Windows Task Scheduler (daily at 1:00 AM), run this once in PowerShell:
+  ```
+  schtasks /Create /SC DAILY /ST 01:00 /TN "Kidlat bills" /TR "C:\xampp\php\php.exe C:\xampp\htdocs\kidlat-billing\tools\generate_bills.php"
+  ```
+
+It is safe to run as often as you like: it only fills what is missing. If the system was switched off for a while, the next run creates every skipped month. New bills start **Open** with the usual due date 15 days after the period ends. There are no real meters, so the daily readings are simulated from each account's own recent usage and the season; replace `fill_readings()` in `cycle.php` with a real meter import to use real data.
+
 ### How a bill is calculated (`includes/billing.php`)
 1. Generation, transmission, distribution and system loss: kWh × each rate in the `rates` table.
 2. Promotions are subtracted. Some have a kWh limit; for example Lifeline needs 100 kWh or less.
@@ -92,11 +106,13 @@ kidlat-billing/
 │   ├── db.php                 PDO connection + query helpers
 │   ├── auth.php               login, lockout, password rules, password tokens, security questions
 │   ├── billing.php            charge calculation, bill generation, usage stats, status guide
+│   ├── cycle.php              automatic readings and monthly bills
 │   ├── payment_gateway.php    CardValidator, BankingSystem, PaymentGateway, process_bill_payment()
 │   ├── layout.php             sidebar layout, burger toggle, logout confirmation
 │   ├── helpers.php            escaping, CSRF, flash messages, SVG chart, form widgets
 │   └── seed.php               schema runner and sample data
 ├── assets/css/style.css
+├── tools/generate_bills.php   daily job: readings and bills for every account
 └── *.php                      the pages
 ```
 
@@ -115,6 +131,6 @@ kidlat-billing/
 The payment gateway is a **simulation** for the class demo. For real payments, replace `BankingSystem::authorize()` with a provider such as PayMongo or Xendit, and serve the site over HTTPS.
 
 ## 6. Known limits
-- Sample bills and meter readings stop at the seeded months. Nothing generates new bills or readings automatically yet, so a brand-new service account starts empty.
+- Meter readings are simulated; there is no real meter import yet.
 - There is no admin side, no late fees and no real email sending.
 - No automated test suite is included.

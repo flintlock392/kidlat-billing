@@ -23,6 +23,7 @@ function require_login(): array
         flash('info', 'Please log in to continue.');
         redirect('login.php');
     }
+    billing_cycle_for_user((int)$user['id']); // keep readings and bills current (once a day)
     return $user;
 }
 

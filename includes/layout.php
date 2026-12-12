@@ -1,6 +1,9 @@
 <?php
 // Page layout for logged-in pages and for the login/registration pages.
 
+// The other icons are text characters; there is no reliable one-colour person character.
+const PERSON_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="7" r="5"/><path d="M2.5 22c0-5 4.3-8 9.5-8s9.5 3 9.5 8z"/></svg>';
+
 const NAV = [
     'dashboard.php'        => ['Dashboard', '▦'],
     'usage_history.php'    => ['Usage History', '▮'],
@@ -9,7 +12,7 @@ const NAV = [
     'pay.php'              => ['Pay Bill', '₱'],
     'payment_history.php'  => ['Payment History', '↺'],
     'service_accounts.php' => ['Service Accounts', '⌂'],
-    'profile.php'          => ['Settings', '⚙'],
+    'profile.php'          => ['Profile', 'person'],
 ];
 
 function render_flashes(): void
@@ -50,7 +53,7 @@ function page_header(string $title, array $user, ?array $account): void
     </div>
     <nav>
         <?php foreach (NAV as $file => [$label, $icon]): ?>
-            <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>" title="<?= e($label) ?>"><span class="ico"><?= e($icon) ?></span><span class="label"><?= e($label) ?></span></a>
+            <a href="<?= e($file) ?>" class="<?= $self === $file ? 'active' : '' ?>" title="<?= e($label) ?>"><span class="ico"><?= $icon === 'person' ? PERSON_ICON : e($icon) ?></span><span class="label"><?= e($label) ?></span></a>
         <?php endforeach; ?>
     </nav>
     <div class="logout">

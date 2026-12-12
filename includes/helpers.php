@@ -153,7 +153,7 @@ JS;
 }
 
 /**
- * Three "question + answer" pairs for registration and Settings. A question chosen in one
+ * Three "question + answer" pairs for registration and the Profile page. A question chosen in one
  * box is greyed out in the others so the same question cannot be picked twice.
  */
 function security_question_fields(array $keys = [], array $answers = []): string

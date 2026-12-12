@@ -18,7 +18,7 @@ if (is_post()) {
     if ($user) {
         login_user($user);
         if (count(user_security_keys((int)$user['id'])) < 3) {
-            flash('info', 'Set up your security questions in Settings so you can recover your password if you forget it.');
+            flash('info', 'Set up your security questions in Profile so you can recover your password if you forget it.');
         }
         redirect('dashboard.php');
     }

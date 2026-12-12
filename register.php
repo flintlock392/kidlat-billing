@@ -11,6 +11,7 @@ if (current_user()) {
 $v = ['full_name' => '', 'email' => '', 'account_number' => '', 'meter_number' => ''];
 $errors = [];
 $sqKeys = $sqAnswers = [];
+$isNewAccount = false;
 
 if (is_post()) {
     verify_csrf();
@@ -43,11 +44,17 @@ if (is_post()) {
 
     $account = null;
     if (!$errors) {
-        $account = db_one('SELECT * FROM service_accounts WHERE account_number = ? AND meter_number = ?', [$accountNumber, $meterNumber]);
-        if (!$account) {
-            $errors['account_number'] = 'We could not find an account with that account number and meter number.';
-        } elseif ($account['user_id'] !== null) {
+        $byNumber = db_one('SELECT * FROM service_accounts WHERE account_number = ?', [$accountNumber]);
+        $byMeter = db_one('SELECT * FROM service_accounts WHERE meter_number = ?', [$meterNumber]);
+        if (!$byNumber && !$byMeter) {
+            $account = null; // a brand-new account and meter: created below
+            $isNewAccount = true;
+        } elseif (!$byNumber || !$byMeter || $byNumber['id'] !== $byMeter['id']) {
+            $errors['account_number'] = 'That account number or meter number already belongs to a different service account. Check both numbers.';
+        } elseif ($byNumber['user_id'] !== null) {
             $errors['account_number'] = 'This service account is already registered to another user.';
+        } else {
+            $account = $byNumber;
         }
     }
 
@@ -57,10 +64,19 @@ if (is_post()) {
         try {
             db_exec('INSERT INTO users (full_name, email, status) VALUES (?, ?, "pending")', [$v['full_name'], $v['email']]);
             $userId = (int)$pdo->lastInsertId();
-            // guard against two people linking the same account at once
-            $linked = db_exec('UPDATE service_accounts SET user_id = ? WHERE id = ? AND user_id IS NULL', [$userId, $account['id']]);
-            if ($linked !== 1) {
-                throw new RuntimeException('already linked');
+            if ($isNewAccount) {
+                // unique keys on account_number and meter_number stop two people creating the same one
+                db_exec(
+                    'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
+                    [$userId, $v['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
+                );
+                $account = ['account_number' => $accountNumber];
+            } else {
+                // guard against two people linking the same account at once
+                $linked = db_exec('UPDATE service_accounts SET user_id = ? WHERE id = ? AND user_id IS NULL', [$userId, $account['id']]);
+                if ($linked !== 1) {
+                    throw new RuntimeException('already linked');
+                }
             }
             save_security_answers($userId, $sqKeys, $sqAnswers);
             $token = create_password_token($userId, 'set', 24 * 60);
@@ -86,7 +102,7 @@ function field_error(array $errors, string $k): string
 
 auth_header('Create your account');
 ?>
-<p class="muted">You'll need your account number and meter number from a printed bill.</p>
+<p class="muted">Enter your account number and meter number from your bill. If they are new, a new service account is created for you.</p>
 <form method="post" class="form" novalidate>
     <?= csrf_field() ?>
     <label>Full name

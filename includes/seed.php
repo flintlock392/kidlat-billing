@@ -24,6 +24,7 @@ const SEED_ACCOUNTS = [
     ['name' => 'Calvin Castillo',        'number' => 'ACC-1000-0002', 'meter' => 'MTR-50002', 'monthly_kwh' => 90,  'address' => '45 Aguinaldo Highway, Tagaytay City, Cavite'],
     ['name' => 'Eubert John Cachuela',   'number' => 'ACC-1000-0003', 'meter' => 'MTR-50003', 'monthly_kwh' => 320, 'address' => '78 Katipunan Avenue, Quezon City, Metro Manila'],
     ['name' => 'Lawrence Custodio',      'number' => 'ACC-1000-0004', 'meter' => 'MTR-50004', 'monthly_kwh' => 180, 'address' => '9 Ortigas Avenue, Pasig City, Metro Manila'],
+    ['name' => 'Napoleon Bonaparte',     'number' => 'ACC-1000-0005', 'meter' => 'MTR-50005', 'monthly_kwh' => 210, 'address' => '12 Emperor Street, Mandaluyong City, Metro Manila'],
 ];
 
 // Usage by calendar month: hot-season peak in April and May, dip in the cool months.

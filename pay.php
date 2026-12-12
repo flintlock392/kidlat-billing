@@ -140,7 +140,7 @@ if ($bill['status'] === 'Paid'): ?>
             </dl>
             <p style="margin-top:12px"><a href="bill_breakdown.php?bill=<?= (int)$bill['id'] ?>">See charges breakdown →</a></p>
         </section>
-        <?php if (DEMO_MODE): ?>
+        <?php if (DEMO_MODE && (!defined('BANK_API_URL') || BANK_API_URL === '')): // these cards work only with the simulated bank ?>
         <section class="card">
             <h2>Test cards (simulated gateway)</h2>
             <table class="test-cards">

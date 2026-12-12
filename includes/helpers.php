@@ -74,8 +74,11 @@ function verify_csrf(): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sent = $_POST['csrf'] ?? '';
         if (!is_string($sent) || !hash_equals(csrf_token(), $sent)) {
-            http_response_code(400);
-            exit('Your session expired. Please go back, refresh the page and try again.');
+            // Usually an old page: the session ended while it sat open. Nothing from the form is
+            // used; reload the same page (which has a fresh token) and ask the user to try again.
+            flash('info', 'Your session expired, so nothing was submitted. Please try again.');
+            $query = $_SERVER['QUERY_STRING'] ?? '';
+            redirect(basename($_SERVER['SCRIPT_NAME']) . ($query !== '' ? '?' . $query : ''));
         }
     }
 }

@@ -1,5 +1,5 @@
 <?php
-// Payment (KIDLAT-13): enter card details, choose credit/debit, submit to the payment gateway,
+// Payment (KIDLAT-13): enter card details, debit cards only, submit to the payment gateway,
 // real-time authorization, approval code or decline reason with retry, bill marked "Paid".
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/payment_gateway.php';
@@ -8,7 +8,7 @@ $account = current_account($user);
 
 $errors = [];
 $bill = null;
-$form = ['card_type' => 'credit', 'cardholder_name' => $user['full_name'], 'exp_month' => '', 'exp_year' => ''];
+$form = ['cardholder_name' => $user['full_name'], 'exp_month' => '', 'exp_year' => ''];
 
 if ($account) {
     $billId = (int)($_POST['bill_id'] ?? $_GET['bill'] ?? 0);
@@ -21,16 +21,16 @@ if ($account) {
     }
 }
 
-// Retry after a decline: keep the name and card type, never the card number or CVV.
+// Retry after a decline: keep the name, never the card number or CVV.
 if ($bill && isset($_GET['retry'])) {
-    $prev = db_one('SELECT card_type, cardholder_name FROM payments WHERE id = ? AND user_id = ? AND bill_id = ?', [(int)$_GET['retry'], $user['id'], $bill['id']]);
-    if ($prev) { $form['card_type'] = $prev['card_type']; $form['cardholder_name'] = $prev['cardholder_name']; }
+    $prev = db_one('SELECT cardholder_name FROM payments WHERE id = ? AND user_id = ? AND bill_id = ?', [(int)$_GET['retry'], $user['id'], $bill['id']]);
+    if ($prev) { $form['cardholder_name'] = $prev['cardholder_name']; }
 }
 
 if (is_post() && $bill) {
     verify_csrf();
     $card = [
-        'card_type'       => post('card_type'),
+        'card_type'       => 'debit', // the only kind accepted
         'cardholder_name' => post('cardholder_name'),
         'card_number'     => post('card_number'),
         'exp_month'       => post('exp_month'),
@@ -88,20 +88,13 @@ if ($bill['status'] === 'Paid'): ?>
 
 <div class="grid grid-2">
     <section class="card">
-        <h2>Card details</h2>
+        <h2>Debit card details</h2>
         <?php if (isset($_GET['retry'])): ?><div class="alert alert-info">Your last attempt was declined. Check the details or try a different card.</div><?php endif; ?>
         <?php if (isset($errors['general'])): ?><div class="alert alert-error"><?= e($errors['general']) ?></div><?php endif; ?>
         <form method="post" class="form" novalidate autocomplete="off" onsubmit="this.querySelector('button[type=submit]').disabled=true;this.querySelector('button[type=submit]').textContent='Authorizing…'">
             <?= csrf_field() ?>
             <input type="hidden" name="bill_id" value="<?= (int)$bill['id'] ?>">
-            <fieldset style="border:0;padding:0;margin:0">
-                <legend style="font-weight:600;font-size:.9rem;margin-bottom:6px">Card type</legend>
-                <div class="radio-group">
-                    <label class="radio-card"><input type="radio" name="card_type" value="credit" <?= $form['card_type'] === 'credit' ? 'checked' : '' ?>> Credit card</label>
-                    <label class="radio-card"><input type="radio" name="card_type" value="debit" <?= $form['card_type'] === 'debit' ? 'checked' : '' ?>> Debit card</label>
-                </div>
-                <?= err($errors, 'card_type') ?>
-            </fieldset>
+            <?= err($errors, 'card_type') ?>
             <label>Name on card
                 <input name="cardholder_name" value="<?= e($form['cardholder_name']) ?>" required maxlength="120" autocomplete="cc-name">
                 <?= err($errors, 'cardholder_name') ?>

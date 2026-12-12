@@ -241,8 +241,8 @@ function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth,
 /** Record a card payment attempt for a bill: declined if a reason is given, approved otherwise. */
 function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string $declineReason, int $n = 0, string $holderName = ''): void
 {
-    $cards = [['credit', 'Visa', '1111'], ['credit', 'Mastercard', '4444'], ['debit', 'Visa', '5556']];
-    $declinedCard = $declineReason === 'Insufficient funds' ? ['credit', 'Visa', '9995'] : $cards[0];
+    $cards = [['debit', 'Visa', '1111'], ['debit', 'Mastercard', '4444'], ['debit', 'Visa', '5556']];
+    $declinedCard = $declineReason === 'Insufficient funds' ? ['debit', 'Visa', '9995'] : $cards[0];
     [$type, $brand, $last4] = $declineReason === null ? $cards[$n % count($cards)] : $declinedCard;
     $amount = db_one('SELECT total_amount FROM bills WHERE id = ?', [$billId])['total_amount'];
 

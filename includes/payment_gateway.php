@@ -66,8 +66,8 @@ final class CardValidator
     public static function validate(array $card): array
     {
         $errors = [];
-        if (!in_array($card['card_type'] ?? '', ['credit', 'debit'], true)) {
-            $errors['card_type'] = 'Choose credit or debit.';
+        if (($card['card_type'] ?? '') !== 'debit') {
+            $errors['card_type'] = 'Only debit cards are accepted.';
         }
         $name = trim($card['cardholder_name'] ?? '');
         if (mb_strlen($name) < 2 || mb_strlen($name) > 120 || !preg_match('/^[\p{L} .\'-]+$/u', $name)) {

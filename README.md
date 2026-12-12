@@ -1,6 +1,6 @@
 # Kidlat Electricity Billing App
 
-A PHP + MySQL web app for the **Miralku (KIDLAT)** Jira project. Customers can register, log in, see their bill and usage, check the charges on each bill, pay by credit or debit card, and look back at past payments.
+A PHP + MySQL web app for the **Miralku (KIDLAT)** Jira project. Customers can register, log in, see their bill and usage, check the charges on each bill, pay by debit card, and look back at past payments.
 
 Plain PHP 8 and MySQL: no framework, no Composer, no internet needed. It is set up to run **locally on XAMPP** (also works on WAMP or Laragon).
 
@@ -84,7 +84,7 @@ There is no email server, so the "set password" and "forgot password" emails sho
 | KIDLAT-12 Usage Management | `usage_management.php` | Current period, consumption so far plus a daily chart, cost per kWh broken down, bill for the kWh used so far, projected bill, and a calculator for any kWh |
 | KIDLAT-10 Bill Breakdown and Charges | `bill_breakdown.php` | Generation, transmission, distribution and system loss charges, VAT, universal charge, promotions (applied or not, and why), total amount due |
 | KIDLAT-14 Service Account Management | `service_accounts.php` | Account name, account number, meter number, service address; link more accounts; switch between them. A "service account" is one electricity connection (one meter), and one user can hold several |
-| KIDLAT-13 Create Customer Payment | `pay.php`, `payment_result.php`, `includes/payment_gateway.php` | Card details, credit/debit choice, card check (Luhn, expiry, CVV), request sent to the gateway, real-time bank authorization, approval code, decline reason with **Try again**, bill set to Paid |
+| KIDLAT-13 Create Customer Payment | `pay.php`, `payment_result.php`, `includes/payment_gateway.php` | Debit card details, card check (Luhn, expiry, CVV), request sent to the gateway, real-time bank authorization, approval code, decline reason with **Try again**, bill set to Paid |
 | KIDLAT-15 View Payment History | `payment_history.php` | Past payments in two sections: **Card payments** (date, card used, amount, status, auth code or decline reason) and **Paid at the office** (date, bill, amount); totals for each; filter by account or status; saved in MySQL so they persist across sessions |
 
 The sidebar can be collapsed with the burger icon next to "Kidlat Billing" (the choice is remembered); on phones it becomes a slide-in menu.

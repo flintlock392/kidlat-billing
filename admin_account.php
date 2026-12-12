@@ -34,6 +34,21 @@ if (is_post()) {
                 flash('success', 'Reading saved for ' . fmt_date($date) . '.');
             }
             break;
+        case 'bill':
+            billing_cycle([$id]); // finished months get their own bills first
+            $last = latest_bill($id);
+            $from = $last ? date('Y-m-d', strtotime($last['period_end'] . ' +1 day')) : date('Y-m-01');
+            $used = $from > $today ? 0.0 : array_sum(array_column(daily_usage_between($id, $from, $today), 'kwh'));
+            if ($used <= 0) {
+                $error = 'There is no unbilled usage on this account.';
+            } else {
+                $billId = generate_bill($id, $from, $today);
+                $bill = bill_for_account($billId, $id);
+                admin_log($user, 'Bill issued', "{$bill['bill_number']} for $number: " . round($used, 2) . ' kWh');
+                flash('success', 'Bill ' . $bill['bill_number'] . ' issued: ' . money($bill['total_amount']) . '.'
+                    . ($account['user_id'] ? '' : ' Link a customer to this account so it can be paid online.'));
+            }
+            break;
         case 'details':
             $name = post('account_name');
             $address = post('service_address');
@@ -78,6 +93,8 @@ $year = (int)get_param('year');
 if (!in_array($year, $years, true)) { $year = $years[0]; }
 $inYear = array_values(array_filter($all, fn($b) => (int)substr($b['period_start'], 0, 4) === $year));
 $days = daily_usage_between($id, $period['start'], $period['end']);
+// What "Bill now" would charge: every reading up to today that is not on a bill yet.
+$unbilled = $readingFrom > $today ? 0.0 : array_sum(array_column(daily_usage_between($id, $readingFrom, $today), 'kwh'));
 $owners = db_all('SELECT id, full_name, email FROM users WHERE role = \'user\' ORDER BY full_name');
 [$billRows, $pager] = paginate(array_reverse($inYear), 'bills in ' . $year);
 
@@ -115,6 +132,15 @@ page_header('Account ' . $number, $user, null);
         <button class="btn btn-primary" type="submit">Save reading</button>
     </form>
     <p class="hint">Adds a reading, or corrects the one already there.</p>
+    <?php if ($unbilled > 0): ?>
+    <form method="post" class="inline-form" style="margin-top:14px" onsubmit="return confirm('Issue a bill now? These days can no longer be changed.')">
+        <?= csrf_field() ?><input type="hidden" name="action" value="bill"><input type="hidden" name="id" value="<?= $id ?>">
+        <button class="btn" type="submit">Bill now</button>
+        <span class="hint"><?= kwh($unbilled, 1) ?> not billed yet (<?= fmt_date($readingFrom) ?> to <?= fmt_date($today) ?>), about <?= money(estimate_bill($unbilled)['total']) ?></span>
+    </form>
+    <?php elseif ($readingFrom > $today): ?>
+    <p class="hint">Usage is billed up to today. The next reading can be added tomorrow.</p>
+    <?php endif; ?>
 </section>
 
 <section class="card">

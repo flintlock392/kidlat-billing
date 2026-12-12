@@ -121,6 +121,11 @@ function generate_bill(int $accountId, string $periodStart, string $periodEnd): 
     $calc = compute_charges($kwh, rates_on($periodEnd), promotions_on($periodEnd));
     $due = date('Y-m-d', strtotime($periodEnd . ' +' . BILL_DUE_DAYS . ' days'));
     $number = 'B' . date('Ym', strtotime($periodStart)) . '-' . str_pad((string)$accountId, 5, '0', STR_PAD_LEFT);
+    // A month can be split in two by "Bill now": the later part gets -2 (then -3, ...).
+    $used = (int)db_one('SELECT COUNT(*) AS n FROM bills WHERE bill_number = ? OR bill_number LIKE ?', [$number, $number . '-%'])['n'];
+    if ($used > 0) {
+        $number .= '-' . ($used + 1);
+    }
 
     $pdo = db();
     $own = !$pdo->inTransaction();

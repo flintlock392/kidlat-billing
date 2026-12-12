@@ -32,7 +32,7 @@ The project ships with localhost settings only. To host it, create a new databas
 | Demo login | `jlcustodio0809@gmail.com` / `lorence09`: Jhon Lorence Custodio, service account `ACC-1000-0001` (Makati, ~250 kWh/month) with a full payment history. It has no security questions; add them in **Settings** to try Forgot password |
 | Free accounts to register or link | `ACC-1000-0002` / `MTR-50002`: Calvin Castillo (Tagaytay, ~90 kWh/month, qualifies for promos)<br>`ACC-1000-0003` / `MTR-50003`: Eubert John Cachuela (Quezon City)<br>`ACC-1000-0004` / `MTR-50004`: Lawrence Custodio (Pasig City)<br>`ACC-1000-0005` / `MTR-50005`: Napoleon Bonaparte (Mandaluyong City) |
 | Usage | 12 months of daily meter readings, with a hot-season peak in April and May |
-| Bills | 12 bills per account; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office, so they have no online payment history yet) |
+| Bills | 12 bills per account; the latest one is **Open**, the rest are **Paid** (the free accounts' older bills count as paid at the office and are listed that way in Payment History) |
 
 All sample dates are worked out from today's date, so the demo always looks current.
 
@@ -64,7 +64,7 @@ There is no email server, so the "set password" and "forgot password" emails sho
 | KIDLAT-10 Bill Breakdown and Charges | `bill_breakdown.php` | Generation, transmission, distribution and system loss charges, VAT, universal charge, promotions (applied or not, and why), total amount due |
 | KIDLAT-14 Service Account Management | `service_accounts.php` | Account name, account number, meter number, service address; link more accounts; switch between them. A "service account" is one electricity connection (one meter), and one user can hold several |
 | KIDLAT-13 Create Customer Payment | `pay.php`, `payment_result.php`, `includes/payment_gateway.php` | Card details, credit/debit choice, card check (Luhn, expiry, CVV), request sent to the gateway, real-time bank authorization, approval code, decline reason with **Try again**, bill set to Paid |
-| KIDLAT-15 View Payment History | `payment_history.php` | Past payments with date, card used, amount, status and auth code or decline reason; filter by account or status; saved in MySQL so they persist across sessions |
+| KIDLAT-15 View Payment History | `payment_history.php` | Past payments in two sections: **Card payments** (date, card used, amount, status, auth code or decline reason) and **Paid at the office** (date, bill, amount); totals for each; filter by account or status; saved in MySQL so they persist across sessions |
 
 The sidebar can be collapsed with the burger icon next to "Kidlat Billing" (the choice is remembered); on phones it becomes a slide-in menu.
 

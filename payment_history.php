@@ -1,6 +1,7 @@
 <?php
 // Payment History (KIDLAT-15): past payments with date, card used and amount; payment status;
 // records are stored in the database so they persist across sessions.
+// Card payments (online attempts) and bills paid at the office are listed separately.
 require_once __DIR__ . '/includes/bootstrap.php';
 $user = require_login();
 $account = current_account($user);
@@ -18,18 +19,37 @@ if ($status) { $sql .= ' AND p.status = ?'; $params[] = $status; }
 $sql .= ' ORDER BY p.created_at DESC, p.id DESC';
 $rows = db_all($sql, $params);
 
-$paidTotal = array_sum(array_map(fn($r) => $r['status'] === 'Approved' ? (float)$r['amount'] : 0, $rows));
+// Paid at the office: a Paid bill that no card payment was approved for.
+$officeRows = [];
+if ($status !== 'Declined') { // an office payment is never "declined"
+    $sql = 'SELECT b.bill_number, b.period_start, b.total_amount, b.paid_at, a.account_number
+              FROM bills b JOIN service_accounts a ON a.id = b.service_account_id
+             WHERE a.user_id = ? AND b.status = "Paid"
+               AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = b.id AND p.status = "Approved")';
+    $params = [$user['id']];
+    if ($scope === 'account' && $account) { $sql .= ' AND a.id = ?'; $params[] = $account['id']; }
+    $officeRows = db_all($sql . ' ORDER BY b.paid_at DESC, b.id DESC', $params);
+}
+
+$cardTotal = array_sum(array_map(fn($r) => $r['status'] === 'Approved' ? (float)$r['amount'] : 0, $rows));
 $approvedCount = count(array_filter($rows, fn($r) => $r['status'] === 'Approved'));
+$declinedCount = count($rows) - $approvedCount;
+$officeTotal = array_sum(array_map(fn($r) => (float)$r['total_amount'], $officeRows));
+$lastPaid = max(array_merge(
+    [''],
+    array_column(array_filter($rows, fn($r) => $r['status'] === 'Approved'), 'created_at'),
+    array_column($officeRows, 'paid_at')
+));
 ?>
 <div class="grid grid-3">
-    <section class="card stat"><span class="stat-label">Total paid</span><span class="stat-value"><?= money($paidTotal) ?></span><span class="stat-sub"><?= $approvedCount ?> approved payment(s)</span></section>
-    <section class="card stat"><span class="stat-label">Attempts shown</span><span class="stat-value"><?= count($rows) ?></span><span class="stat-sub"><?= count($rows) - $approvedCount ?> declined</span></section>
-    <section class="card stat"><span class="stat-label">Last payment</span><span class="stat-value" style="font-size:1.2rem"><?= $rows ? fmt_date($rows[0]['created_at'], 'M j, Y g:i A') : '—' ?></span></section>
+    <section class="card stat"><span class="stat-label">Total paid</span><span class="stat-value"><?= money($cardTotal + $officeTotal) ?></span><span class="stat-sub"><?= money($cardTotal) ?> by card · <?= money($officeTotal) ?> at the office</span></section>
+    <section class="card stat"><span class="stat-label">Bills paid</span><span class="stat-value"><?= $approvedCount + count($officeRows) ?></span><span class="stat-sub"><?= $approvedCount ?> by card · <?= count($officeRows) ?> at the office<?= $declinedCount ? " · $declinedCount declined attempt(s)" : '' ?></span></section>
+    <section class="card stat"><span class="stat-label">Last payment</span><span class="stat-value" style="font-size:1.2rem"><?= $lastPaid ? fmt_date($lastPaid, 'M j, Y g:i A') : '—' ?></span></section>
 </div>
 
 <section class="card" style="margin-top:20px">
     <div class="card-head">
-        <h2>Past payments</h2>
+        <h2>Card payments</h2>
         <form method="get" class="inline-form">
             <select name="scope" aria-label="Accounts" onchange="this.form.submit()">
                 <option value="account" <?= $scope === 'account' ? 'selected' : '' ?>>This account<?= $account ? ' (' . e($account['account_number']) . ')' : '' ?></option>
@@ -44,7 +64,7 @@ $approvedCount = count(array_filter($rows, fn($r) => $r['status'] === 'Approved'
         </form>
     </div>
     <?php if (!$rows): ?>
-        <p class="muted">No payments yet.</p>
+        <p class="muted">No card payments yet.</p>
     <?php else: ?>
     <div class="table-wrap">
     <table data-test="payments">
@@ -66,4 +86,31 @@ $approvedCount = count(array_filter($rows, fn($r) => $r['status'] === 'Approved'
     </div>
     <?php endif; ?>
 </section>
+
+<?php if ($status !== 'Declined'): ?>
+<section class="card" style="margin-top:20px">
+    <h2>Paid at the office</h2>
+    <?php if (!$officeRows): ?>
+        <p class="muted">No bills paid at the office.</p>
+    <?php else: ?>
+    <div class="table-wrap">
+    <table data-test="office-payments">
+        <thead><tr><th>Date</th><th>Bill</th><?= $scope === 'all' ? '<th>Account</th>' : '' ?><th>Paid through</th><th class="num">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        <?php foreach ($officeRows as $r): ?>
+            <tr>
+                <td><?= $r['paid_at'] ? fmt_date($r['paid_at'], 'M j, Y g:i A') : '—' ?></td>
+                <td><?= e($r['bill_number']) ?><div class="hint"><?= fmt_date($r['period_start'], 'F Y') ?></div></td>
+                <?= $scope === 'all' ? '<td>' . e($r['account_number']) . '</td>' : '' ?>
+                <td>Office counter</td>
+                <td class="num"><?= money($r['total_amount']) ?></td>
+                <td><span class="badge badge-approved">Paid</span></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    </div>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
 <?php page_footer();

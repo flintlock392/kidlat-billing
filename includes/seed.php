@@ -8,7 +8,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/billing.php';
 
 // Local test account that can see every user. Change its password in Profile after the first log in.
-const SEED_ADMIN_NAME     = 'Super Admin';
+const SEED_ADMIN_NAME     = 'Josh Hernandez';
 const SEED_ADMIN_EMAIL    = 'superadmin@kidlat.test';
 const SEED_ADMIN_PASSWORD = 'Kidlat#Admin2026';
 

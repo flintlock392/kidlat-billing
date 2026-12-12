@@ -71,7 +71,7 @@ if (is_post()) {
                     'INSERT INTO service_accounts (user_id, account_name, account_number, meter_number, service_address) VALUES (?, ?, ?, ?, ?)',
                     [$userId, $v['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
                 );
-                seed_new_account((int)$pdo->lastInsertId(), $accountNumber);
+                seed_new_account((int)$pdo->lastInsertId(), $accountNumber, $userId, $v['full_name']);
                 $account = ['account_number' => $accountNumber];
             } else {
                 // guard against two people linking the same account at once

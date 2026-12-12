@@ -165,13 +165,13 @@ function seed_usage(int $accountId, float $monthlyKwh, DateTimeImmutable $from):
  * readings and monthly bills, the latest one Open so there is something to pay. The readings
  * are the same for the same account number. Call it inside the caller's transaction.
  */
-function seed_new_account(int $accountId, string $accountNumber): void
+function seed_new_account(int $accountId, string $accountNumber, int $userId, string $holderName): void
 {
     mt_srand(crc32($accountNumber));
     $monthlyKwh = mt_rand(90, 330);
     $firstMonth = (new DateTimeImmutable('first day of this month midnight'))->modify('-' . SEED_MONTHS . ' months');
     seed_usage($accountId, $monthlyKwh, $firstMonth);
-    seed_bills($accountId, null, $firstMonth);
+    seed_bills($accountId, $userId, $firstMonth, $holderName); // paid by card, so Payment History has entries
     mt_srand(); // go back to normal randomness
 }
 
@@ -179,7 +179,7 @@ function seed_new_account(int $accountId, string $accountNumber): void
  * Bill every finished month. The latest bill stays Open and the rest are Paid: by card for the
  * demo user, or "at the office" (no payment record) for accounts nobody has registered yet.
  */
-function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth): void
+function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth, string $holderName = SEED_LOGIN_NAME): void
 {
     for ($m = 0; $m < SEED_MONTHS; $m++) {
         $start = $firstMonth->modify("+$m months");
@@ -193,16 +193,16 @@ function seed_bills(int $accountId, ?int $userId, DateTimeImmutable $firstMonth)
         $paidAt = $end->modify('+' . mt_rand(4, BILL_DUE_DAYS - 2) . ' days')->setTime(mt_rand(8, 20), mt_rand(0, 59));
         if ($userId !== null) {
             if ($m === 3 || $m === 8) { // two declined attempts, to make the history realistic
-                seed_payment($billId, $userId, $paidAt->modify('-6 minutes'), $m === 3 ? 'Insufficient funds' : 'Incorrect CVV');
+                seed_payment($billId, $userId, $paidAt->modify('-6 minutes'), $m === 3 ? 'Insufficient funds' : 'Incorrect CVV', 0, $holderName);
             }
-            seed_payment($billId, $userId, $paidAt, null, $m);
+            seed_payment($billId, $userId, $paidAt, null, $m, $holderName);
         }
         db_exec('UPDATE bills SET status = "Paid", paid_at = ? WHERE id = ?', [$paidAt->format('Y-m-d H:i:s'), $billId]);
     }
 }
 
 /** Record a card payment attempt for a bill: declined if a reason is given, approved otherwise. */
-function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string $declineReason, int $n = 0): void
+function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string $declineReason, int $n = 0, string $holderName = SEED_LOGIN_NAME): void
 {
     $cards = [['credit', 'Visa', '1111'], ['credit', 'Mastercard', '4444'], ['debit', 'Visa', '5556']];
     $declinedCard = $declineReason === 'Insufficient funds' ? ['credit', 'Visa', '9995'] : $cards[0];
@@ -214,7 +214,7 @@ function seed_payment(int $billId, int $userId, DateTimeImmutable $when, ?string
         'INSERT INTO payments (bill_id, user_id, amount, card_type, card_brand, card_last4, cardholder_name, status, authorization_code, decline_reason, gateway_reference, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [
-            $billId, $userId, $amount, $type, $brand, $last4, SEED_LOGIN_NAME,
+            $billId, $userId, $amount, $type, $brand, $last4, $holderName,
             $declineReason === null ? 'Approved' : 'Declined',
             $declineReason === null ? strtoupper(bin2hex(random_bytes(3))) : null,
             $declineReason,

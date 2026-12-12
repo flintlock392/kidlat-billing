@@ -42,7 +42,7 @@ if (is_post()) {
                     [$user['id'], $user['full_name'], $accountNumber, $meterNumber, 'Address not provided yet']
                 );
                 $newId = (int)$pdo->lastInsertId();
-                seed_new_account($newId, $accountNumber);
+                seed_new_account($newId, $accountNumber, (int)$user['id'], $user['full_name']);
                 $pdo->commit();
                 $_SESSION['account_id'] = $newId;
                 flash('success', 'Added ' . $accountNumber . ' to your profile.');
